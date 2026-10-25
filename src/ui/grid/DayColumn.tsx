@@ -6,7 +6,8 @@ import { useStore } from '../../store/store.ts'
 import { Block } from './Block.tsx'
 import { NowLine } from './NowLine.tsx'
 import { downEmpty } from './gesture/controller.ts'
-import { blockBox, fullBox } from './gesture/geometry.ts'
+import { blockBox, fullBox, minuteToPx } from './gesture/geometry.ts'
+import { DEADLINE_MINUTE } from '../Countdown.tsx'
 import styles from './DayColumn.module.css'
 
 export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: DateStr; view: View; colW: number }) {
@@ -22,11 +23,13 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
 
   return (
     <div
-      className={armed ? `${styles.col} ${styles.copy}` : styles.col}
+      className={[styles.col, armed ? styles.copy : '', date === today ? styles.today : ''].join(' ')}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) downEmpty(e, date)
       }}
     >
+      <div className={styles.late} style={{ top: minuteToPx(DEADLINE_MINUTE) }} aria-hidden="true" />
+      <div className={styles.deadline} style={{ top: minuteToPx(DEADLINE_MINUTE) }} aria-hidden="true" />
       {segments.map((seg) => {
         const lay = layout.byId[seg.sessionId]
         if (!lay) return null

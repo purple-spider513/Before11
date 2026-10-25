@@ -13,7 +13,7 @@ export function DayHeaderRow({ dates, view, pad }: { dates: DateStr[]; view: Vie
         const name = view === 'day' ? weekdayLong(date) : weekdayShort(date)
         const isToday = date === today
         return (
-          <div key={date} className={styles.cell}>
+          <div key={date} className={styles.cell} data-step="">
             <span className={styles.name}>{name}</span>{' '}
             <span className={isToday ? styles.today : styles.num}>{day}</span>
           </div>

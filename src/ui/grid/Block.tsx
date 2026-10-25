@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { formatDoneDate } from '../../model/dates.ts'
 import { formatRange, formatSpokenRange } from '../../model/minutes.ts'
 import { withCourse } from '../../model/list.ts'
-import { swatch } from '../../model/palette.ts'
+import { swatch, tint } from '../../model/palette.ts'
 import { courseById, type View } from '../../model/types.ts'
 import { openOverflow } from '../../store/actions.ts'
 import { rememberAnchor } from './OverflowPopover.tsx'
@@ -114,7 +114,7 @@ export function Block({
         width,
         top: blockTop(top),
         height,
-        background: paint.fill,
+        background: tint(paint.fill),
         zIndex: raised ? 4 : undefined,
         padding: short ? '1px 6px' : undefined,
       }}

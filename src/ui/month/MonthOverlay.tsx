@@ -1,3 +1,4 @@
+import { tint } from '../../model/palette.ts'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { motionOn } from '../motion.ts'
 import { createPortal } from 'react-dom'
@@ -180,7 +181,7 @@ function Chip({ mark }: { mark: Mark }) {
         type="button"
         data-chip=""
         className={styles.exam}
-        style={{ background: mark.fill }}
+        style={{ background: tint(mark.fill) }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => {
           if (mark.workItemId) openWorkItem(mark.workItemId)

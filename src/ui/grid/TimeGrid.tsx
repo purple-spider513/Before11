@@ -6,6 +6,7 @@ import { DayColumn } from './DayColumn.tsx'
 import { DayHeaderRow } from './DayHeaderRow.tsx'
 import { TimeGutter } from './TimeGutter.tsx'
 import { bindGrid, hoverGrid } from './gesture/controller.ts'
+import { useStepMotion } from '../motion.ts'
 import styles from './TimeGrid.module.css'
 
 export function TimeGrid() {
@@ -18,6 +19,8 @@ export function TimeGrid() {
   const guideARef = useRef<HTMLDivElement>(null)
   const guideBRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  useStepMotion(gridRef, view, anchor)
   const [colW, setColW] = useState(0)
   const [pad, setPad] = useState(0)
   const datesRef = useRef(dates)
@@ -72,7 +75,7 @@ export function TimeGrid() {
   const timeView = view === 'month' ? 'week' : view
 
   return (
-    <div className={styles.grid}>
+    <div className={styles.grid} ref={gridRef}>
       <DayHeaderRow dates={dates} view={timeView} pad={pad} />
       <AllDayStrip dates={dates} pad={pad} />
       <div
@@ -86,7 +89,7 @@ export function TimeGrid() {
             <div ref={guideARef} className={styles.guide} />
             <div ref={guideBRef} className={styles.guide} />
           </div>
-          <div className={styles.columns} ref={columnsRef}>
+          <div className={styles.columns} ref={columnsRef} data-step="">
             {dates.map((date) => (
               <DayColumn key={date} date={date} view={timeView} colW={colW} />
             ))}

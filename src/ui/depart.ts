@@ -123,7 +123,8 @@ function push(node: HTMLElement, rect: DOMRect, kind: DepartKind, scrolls: numbe
     origin: vars.origin,
   }
   items = [...items, ghost]
-  const timer = window.setTimeout(() => removeDepart(ghost.key), 240)
+  // The check-off copy holds long enough to show the check before it slides away (see `settle` in global.css).
+  const timer = window.setTimeout(() => removeDepart(ghost.key), kind === 'settle' ? 360 : 240)
   timers.set(ghost.key, timer)
   emit()
 }

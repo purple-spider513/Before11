@@ -7,6 +7,7 @@ import { gestureActive } from '../grid/gesture/controller.ts'
 import { MonthCell } from './MonthCell.tsx'
 import { MonthOverlay } from './MonthOverlay.tsx'
 import { monthMove, setMonthGeom, type MonthGeom } from './rest.ts'
+import { useStepMotion } from '../motion.ts'
 import styles from './MonthView.module.css'
 
 const HEADS = [0, 1, 2, 3, 4, 5, 6]
@@ -60,8 +61,12 @@ export function MonthView() {
     return () => closeMonth()
   }, [])
 
+  // After the geometry measure above, so the slide's transform never skews it.
+  const rootRef = useRef<HTMLDivElement>(null)
+  useStepMotion(rootRef, 'month', anchor)
+
   return (
-    <div className={styles.month}>
+    <div className={styles.month} ref={rootRef}>
       <div className={styles.heads}>
         {HEADS.map((index) => (
           <div key={index}>{weekdayShort(dates[index] ?? dates[0])}</div>
@@ -70,6 +75,7 @@ export function MonthView() {
       <div
         className={styles.grid}
         ref={gridRef}
+        data-step=""
         onPointerMove={(e) => {
           if (gestureActive()) return
           monthMove(e.clientX, e.clientY, false)

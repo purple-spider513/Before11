@@ -16,21 +16,31 @@
   height: 28px;
   padding: 0;
   border-radius: var(--radius-control);
-  border: 1px solid var(--line-strong);
-  background: var(--bg-control);
-  color: var(--text-1);
-  font-size: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 18px;
   line-height: 26px;
 }
 
-.step:hover { background: var(--bg-control-hover); }
-.step:active { background: var(--bg-control-active); }
+.step:hover { background: var(--hover); color: var(--text-1); }
+.step:active { background: var(--bg-control-active); color: var(--text-1); }
+
+:global(html[data-motion='on']) .step {
+  transition: transform var(--dur-fast) var(--ease-enter), background-color var(--dur-fast) linear;
+}
+
+:global(html[data-motion='on']) .step:active {
+  transform: scale(0.9);
+  transition-duration: 0ms;
+}
 
 .range {
-  margin-left: 4px;
-  font-size: 16px;
+  margin-left: 2px;
+  font-size: 17px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
@@ -65,28 +75,6 @@
 
 :global(html[data-motion='on']) .views button[aria-pressed='true'] {
   background: transparent;
-}
-
-.motion {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-
-.motion span {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-
-.motion button:disabled {
-  color: var(--text-3);
-}
-
-.motion button[aria-pressed='true']:disabled {
-  color: var(--text-2);
 }
 
 .overdue { color: var(--overdue); }

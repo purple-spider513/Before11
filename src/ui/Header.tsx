@@ -3,7 +3,8 @@ import { groupUnfinished } from '../model/list.ts'
 import { headerLabel, stepWord } from '../model/range.ts'
 import { closeCourses, goToday, setView, stepRange, toggleCourses, toggleList } from '../store/actions.ts'
 import { useStore } from '../store/store.ts'
-import { setMotion, useMotion } from './motion.ts'
+import { useMotion } from './motion.ts'
+import { Countdown } from './Countdown.tsx'
 import { hideTooltip, showTooltip } from './Tooltip.tsx'
 import { StatusSlot } from './StatusSlot.tsx'
 import { CoursesMenu } from './list/CoursesMenu.tsx'
@@ -65,7 +66,7 @@ export function Header() {
 
   return (
     <header className={styles.header}>
-      <button type="button" className="btn" aria-expanded={!collapsed} onClick={() => toggleList()}>
+      <button type="button" className="btn btn-ghost" aria-expanded={!collapsed} onClick={() => toggleList()}>
         {collapsed ? (
           <>
             Show list · <span className={overdue ? styles.overdue : undefined}>{unfinished}</span>
@@ -79,7 +80,7 @@ export function Header() {
           <button
             id="b11-courses"
             type="button"
-            className="btn"
+            className="btn btn-ghost"
             aria-expanded={coursesOpen}
             aria-haspopup="dialog"
             onClick={() => toggleCourses()}
@@ -89,7 +90,7 @@ export function Header() {
           {coursesOpen ? <CoursesMenu /> : null}
         </div>
       ) : null}
-      <button type="button" className="btn" onClick={() => goToday()}>
+      <button type="button" className="btn btn-ghost" onClick={() => goToday()}>
         Today
       </button>
       <button
@@ -117,6 +118,7 @@ export function Header() {
         ›
       </button>
       <div className={`${styles.range} nums`}>{label}</div>
+      {user ? <Countdown /> : null}
       <div className={styles.spacer} />
       <StatusSlot />
       <div ref={viewsRef} className={`seg ${styles.views}`} role="group" aria-label="View">
@@ -138,17 +140,6 @@ export function Header() {
             {item.label}
           </button>
         ))}
-      </div>
-      <div className={styles.motion}>
-        <span id="b11-motion-label">Motion</span>
-        <div className="seg" role="group" aria-labelledby="b11-motion-label">
-          <button type="button" aria-pressed={!motion.stored} disabled={motion.reduced} onClick={() => setMotion(false)}>
-            Off
-          </button>
-          <button type="button" aria-pressed={motion.stored} disabled={motion.reduced} onClick={() => setMotion(true)}>
-            On
-          </button>
-        </div>
       </div>
     </header>
   )

@@ -1,7 +1,7 @@
 import { addDays, diffDays } from '../../../model/dates.ts'
 import { computeSegments, type Segment } from '../../../model/instances.ts'
 import { formatTime } from '../../../model/minutes.ts'
-import { swatch } from '../../../model/palette.ts'
+import { swatch, tint } from '../../../model/palette.ts'
 import type { Session, View } from '../../../model/types.ts'
 import {
   armChip,
@@ -329,7 +329,7 @@ function paint(el: HTMLElement, fill: string, rows: LabelPart[][], width: number
   el.hidden = false
   el.style.width = `${width}px`
   el.style.height = `${blockHeight(topMin, bottomMin)}px`
-  el.style.background = fill
+  el.style.background = tint(fill, true)
   el.style.transform = `translate(${x}px, ${minuteToPx(topMin)}px)`
   el.replaceChildren()
   const short = blockHeight(topMin, bottomMin) < 24
@@ -534,7 +534,7 @@ function updateGhost(x: number, y: number): void {
     const item = state.workItems[press.workItemId]
     const course = item?.courseId ? state.courses[item.courseId] : undefined
     ghostEl.hidden = false
-    ghostEl.style.background = swatch(course?.color ?? 'violet').fill
+    ghostEl.style.background = tint(swatch(course?.color ?? 'violet').fill, true)
     ghostEl.textContent = course?.name ? `${course.name} · ${item?.title ?? ''}` : (item?.title ?? '')
     ghostEl.style.transform = `translate(${x - ghostDX}px, ${y - ghostDY}px)`
     applyLift(ghostEl)

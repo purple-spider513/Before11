@@ -8,7 +8,11 @@ export function TimeGutter({ width = 48 }: { width?: number }) {
   return (
     <div className={styles.gutter} style={{ width }}>
       {hours.map((hour) => (
-        <div key={hour} className={styles.hour} style={{ top: minuteToPx(hour * 60) }}>
+        <div
+          key={hour}
+          className={hour === 23 ? `${styles.hour} ${styles.deadline}` : styles.hour}
+          style={{ top: minuteToPx(hour * 60) }}
+        >
           {formatGutterHour(hour)}
         </div>
       ))}

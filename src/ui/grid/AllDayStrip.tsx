@@ -1,3 +1,4 @@
+import { tint } from '../../model/palette.ts'
 import type { DateStr } from '../../model/types.ts'
 import { openWorkItem } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
@@ -29,6 +30,7 @@ export function AllDayStrip({ dates, pad }: { dates: DateStr[]; pad: number }) {
         return (
           <div
             key={date}
+            data-step=""
             className={copy ? `${styles.cell} ${copy}` : styles.cell}
             ref={(el) => registerAllDay(date, el)}
             onPointerDown={(e) => {
@@ -66,7 +68,7 @@ function MarkView({ mark, armed }: { mark: Mark; armed: boolean }) {
       <button
         type="button"
         className={styles.exam}
-        style={{ background: mark.fill }}
+        style={{ background: tint(mark.fill) }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()

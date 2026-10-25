@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react'
 import { loadMotion, saveMotion } from '../store/device.ts'
 
 export interface MotionSnap {
@@ -103,4 +103,29 @@ export function placeToward(pop: HTMLElement, anchor: DOMRect | null, popLeft: n
   pop.style.setProperty('--my', '0px')
   pop.style.setProperty('--ms', '0.98')
   pop.style.transformOrigin = mx > 0 ? 'right center' : 'left center'
+}
+
+/**
+ * When the visible range changes, the dated parts (`[data-step]`) slide in from the side you moved
+ * toward. It starts partly visible and is short, so a fast run of clicks never waits on it.
+ * A view switch (day ↔ week) fades instead of sliding.
+ */
+export function useStepMotion(root: RefObject<HTMLElement | null>, view: string, anchor: string): void {
+  const last = useRef({ view, anchor })
+  useLayoutEffect(() => {
+    const prev = last.current
+    last.current = { view, anchor }
+    if (!snap.on || (prev.view === view && prev.anchor === anchor)) return
+    const el = root.current
+    if (!el) return
+    const dx = prev.view !== view ? 0 : anchor > prev.anchor ? 14 : -14
+    const frames: Keyframe[] = [
+      { opacity: 0.4, transform: `translate3d(${dx}px, 0, 0)` },
+      { opacity: 1, transform: 'none' },
+    ]
+    el.querySelectorAll<HTMLElement>('[data-step]').forEach((node) => {
+      node.getAnimations().forEach((a) => a.cancel())
+      node.animate(frames, { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    })
+  }, [root, view, anchor])
 }

@@ -48,29 +48,39 @@ export function ListRow({ item }: { item: WorkItem }) {
       <div className={styles.body}>
         <div className={styles.title}>{item.title}</div>
         <div className={styles.meta}>
-          <div className={styles.left}>
-            {course ? (
-              <>
-                <span className={styles.course} style={{ color: swatch(course.color).text }}>
-                  {course.name}
-                </span>
-                <span> · </span>
-              </>
-            ) : null}
-            <span className={item.date != null && item.date < today ? styles.overdue : undefined}>{dateText}</span>
-          </div>
-          <div className={styles.right}>
+          {course ? (
+            <span className={styles.course} style={{ color: swatch(course.color).text }}>
+              {course.name}
+            </span>
+          ) : null}
+          <span className={item.date != null && item.date < today ? `${styles.date} ${styles.overdue}` : styles.date}>
+            {dateText}
+          </span>
+          <span className={styles.right}>
             {hasEstimate ? (
-              <>
-                {planned < (item.estimateMinutes ?? 0) ? <span className={styles.strong}>{planned}</span> : planned}
-                {` of ${item.estimateMinutes} min planned`}
-              </>
+              <Planned planned={planned} estimate={item.estimateMinutes ?? 0} />
             ) : noTime(item, list, today, now) ? (
               <span className={styles.strong}>no time</span>
             ) : null}
-          </div>
+          </span>
         </div>
       </div>
     </div>
+  )
+}
+
+/** How much of the estimate is on the calendar: a short bar plus planned/estimate minutes. */
+function Planned({ planned, estimate }: { planned: number; estimate: number }) {
+  const short = planned < estimate
+  const ratio = estimate > 0 ? Math.min(1, planned / estimate) : 1
+  return (
+    <span className={styles.planned} title={`${planned} of ${estimate} min planned`}>
+      <span className={styles.bar} aria-hidden="true">
+        <span className={short ? styles.fillShort : styles.fillDone} style={{ transform: `scaleX(${ratio})` }} />
+      </span>
+      <span className="nums">
+        {short ? <span className={styles.strong}>{planned}</span> : planned}/{estimate}m
+      </span>
+    </span>
   )
 }

@@ -1,6 +1,7 @@
 import { useStore } from '../store/store.ts'
 import { errorCode } from './client.ts'
 import { flush, stageChange, type Change } from './outbox.ts'
+import { isDemo } from '../dev/demo.ts'
 
 export function reportWriteError(error: unknown): void {
   const code = errorCode(error)
@@ -18,6 +19,7 @@ export function scheduleWrite(fn: () => Promise<unknown>): void {
 }
 
 export function enqueueWrite(change: Change): Promise<void> {
+  if (isDemo()) return Promise.resolve()
   stageChange(change)
   return flush()
 }

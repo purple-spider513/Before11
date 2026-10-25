@@ -31,9 +31,33 @@
 
 .check:hover .box { border-color: var(--text-1); }
 
+.box { position: relative; }
+
 .filled {
   background: var(--accent);
   border-color: var(--accent);
+}
+
+/* The check mark, drawn when the row is checked off. */
+.filled::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--accent-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+:global(html[data-motion='on']) .filled {
+  animation: pop var(--dur-slow) var(--ease-spring);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  100% { transform: scale(1); }
 }
 
 :global(html[data-motion='on']) .held {
@@ -55,26 +79,64 @@
 
 .meta {
   display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   line-height: 16px;
   min-width: 0;
+  color: var(--text-2);
 }
 
-.left {
+/* The course name gives way first, so the due date is never cut off. */
+.course {
+  min-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.date {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-2);
 }
-
-.course { font-weight: 500; }
 
 .right {
   flex: none;
-  margin-left: 8px;
-  color: var(--text-2);
+  margin-left: auto;
+  padding-left: 4px;
   white-space: nowrap;
+}
+
+.planned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+
+.fillShort,
+.fillDone {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+}
+
+.fillShort { background: var(--text-2); }
+.fillDone { background: var(--accent); }
+
+:global(html[data-motion='on']) .fillShort,
+:global(html[data-motion='on']) .fillDone {
+  transition: transform var(--dur-slow) var(--ease-enter);
 }
 
 .strong {

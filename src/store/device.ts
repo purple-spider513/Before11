@@ -56,8 +56,12 @@ export function saveListCollapsed(collapsed: boolean): void {
   set(COLLAPSED, collapsed ? '1' : '0')
 }
 
+/**
+ * Motion is always on unless the system asks for reduced motion (checked in motion.ts).
+ * An old stored "off" from the removed header toggle is ignored.
+ */
 export function loadMotion(): boolean {
-  return get(MOTION) === '1'
+  return true
 }
 
 export function saveMotion(on: boolean): void {

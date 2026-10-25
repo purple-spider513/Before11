@@ -44,3 +44,12 @@ export function courseSwatches(): Swatch[] {
 export function plainSwatches(): Swatch[] {
   return [swatch('slate'), ...courseSwatches()]
 }
+
+/**
+ * How a block is painted: a solid edge in the course color over a dim tint of it.
+ * `lift` makes the tint stronger for a block being dragged.
+ */
+export function tint(fill: string, lift = false): string {
+  const amount = lift ? 52 : 34
+  return `linear-gradient(to right, ${fill} 0 3px, color-mix(in srgb, ${fill} ${amount}%, #0F0F12) 3px)`
+}

@@ -45,6 +45,29 @@ button {
 .btn:hover { background: var(--bg-control-hover); }
 .btn:active { background: var(--bg-control-active); }
 
+/* Quiet header buttons: no box until hovered. */
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.btn-ghost:hover { background: var(--hover); color: var(--text-1); }
+.btn-ghost:active { background: var(--bg-control-active); color: var(--text-1); }
+.btn-ghost[aria-haspopup][aria-expanded='true'] { background: var(--bg-control); color: var(--text-1); }
+
+/* Every button answers a press on the same frame: a small, instant squash that springs back. */
+html[data-motion='on'] .btn,
+html[data-motion='on'] .seg button {
+  transition: transform var(--dur-fast) var(--ease-enter), background-color var(--dur-fast) linear, color var(--dur-fast) linear;
+}
+
+html[data-motion='on'] .btn:active,
+html[data-motion='on'] .seg button:active {
+  transform: scale(0.96);
+  transition-duration: 0ms;
+}
+
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
@@ -142,8 +165,8 @@ button {
 }
 
 @keyframes settle {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(2px) scale(0.98); }
+  0%, 45% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(12px); }
 }
 
 @keyframes fade {
@@ -164,9 +187,11 @@ html[data-motion='on'] .b11-toast {
 }
 
 html[data-motion='on'] .b11-settle {
-  animation: settle 160ms var(--ease-enter) forwards;
+  animation: settle 320ms var(--ease-exit) forwards;
   pointer-events: none;
-  transform-origin: 18px 50%;
+  /* Opaque, so the row that moves up underneath stays hidden until the copy slides away. */
+  background: var(--bg-list);
+  border-radius: var(--radius-control);
 }
 
 html[data-motion='on'] .b11-fade-out {

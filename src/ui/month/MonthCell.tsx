@@ -1,3 +1,4 @@
+import { tint } from '../../model/palette.ts'
 import { dayOf, monthShort } from '../../model/dates.ts'
 import type { DateStr } from '../../model/types.ts'
 import { createLinked, openWorkItem } from '../../store/actions.ts'
@@ -65,7 +66,7 @@ function Chip({ item, armed }: { item: MonthChip; armed: boolean }) {
       <button
         type="button"
         className={styles.exam}
-        style={{ background: item.fill }}
+        style={{ background: tint(item.fill) }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()
@@ -102,7 +103,7 @@ function Chip({ item, armed }: { item: MonthChip; armed: boolean }) {
   return (
     <div
       className={styles.timed}
-      style={{ background: item.fill }}
+      style={{ background: tint(item.fill) }}
       onPointerEnter={(e) => tip(e.currentTarget)}
       onPointerLeave={hideTooltip}
     >
