@@ -120,7 +120,7 @@ export function Block({
       }}
       onPointerDown={(e) => {
         e.stopPropagation()
-        downBlock(e, sessionId, date, 'body')
+        downBlock(e, sessionId, date, 'body', continuation)
       }}
       onPointerEnter={(e) => maybeTip(e.currentTarget)}
       onPointerLeave={hideTooltip}
@@ -142,7 +142,7 @@ export function Block({
           style={{ top: -4, height: 4 + inner }}
           onPointerDown={(e) => {
             e.stopPropagation()
-            downBlock(e, sessionId, date, 'top')
+            downBlock(e, sessionId, date, 'top', continuation)
           }}
         />
       ) : null}
@@ -152,7 +152,7 @@ export function Block({
           style={{ bottom: -4, height: 4 + inner }}
           onPointerDown={(e) => {
             e.stopPropagation()
-            downBlock(e, sessionId, date, 'bottom')
+            downBlock(e, sessionId, date, 'bottom', continuation)
           }}
         />
       ) : null}

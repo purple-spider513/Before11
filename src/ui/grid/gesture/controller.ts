@@ -21,7 +21,7 @@ import { motionOn, setHeldId, subscribeMotion } from '../../motion.ts'
 import { useStore } from '../../../store/store.ts'
 import { linkedParts, plainParts, type LabelPart } from '../labels.ts'
 import { edgeSpeed } from './autoscroll.ts'
-import { blockHeight, dayIndexFromPointer, minuteFromPointer, minuteToPx } from './geometry.ts'
+import { blockHeight, dayIndexFromPointer, minuteFromPointer, minuteToPx, moveStart, segmentTop } from './geometry.ts'
 import { applyLive, clearDragHidden, hideBlock, restoreDay } from './liveLayout.ts'
 import { cellAt, chipHit, monthLeave, monthMove } from '../../month/rest.ts'
 
@@ -56,6 +56,8 @@ interface Press {
   sessionId: string | null
   workItemId: string | null
   date: string
+  /** The pressed block is the part of a session that runs past midnight. */
+  continuation: boolean
   wasSelected: boolean
   measure: Measure | null
 }
@@ -143,15 +145,21 @@ function releaseChrome(): void {
   scrollRaf = 0
 }
 
+const LIFT = ' scale(1.02)'
+
+function dropLift(el: HTMLElement): void {
+  if (el.style.transform.endsWith(LIFT)) el.style.transform = el.style.transform.slice(0, -LIFT.length)
+}
+
 function clearLift(): void {
   if (host) {
-    host.drag.style.scale = ''
+    dropLift(host.drag)
     host.drag.style.boxShadow = ''
     host.drag.style.transition = ''
     host.drag.style.animation = ''
   }
   if (ghostEl) {
-    ghostEl.style.scale = ''
+    dropLift(ghostEl)
     ghostEl.style.boxShadow = ''
     ghostEl.style.transition = ''
     ghostEl.style.animation = ''
@@ -170,9 +178,16 @@ function hideFloats(): void {
   setHeldId(null)
 }
 
+/**
+ * Lifts a dragged copy a little. The scale goes after the translate inside `transform`, so it grows
+ * around the copy's own center. (The separate `scale` property applies after the translate and
+ * multiplied the position too, which pushed the copy further off the lower and further right it was.)
+ * Callers set a fresh translate before each call.
+ */
 function applyLift(el: HTMLElement): void {
   const lift = motionOn() && (dragKind === 'move' || dragKind === 'list' || dragKind === 'chip')
-  el.style.scale = lift ? '1.02' : ''
+  el.style.scale = ''
+  if (lift && !el.style.transform.endsWith(LIFT)) el.style.transform += LIFT
   el.style.boxShadow = lift ? 'var(--float-shadow)' : ''
   el.style.transition = 'none'
   el.style.animation = 'none'
@@ -263,30 +278,36 @@ export interface GestureEvent {
   preventDefault(): void
 }
 
-export function downBlock(e: GestureEvent, sessionId: string, date: string, handle: 'body' | 'top' | 'bottom'): void {
+export function downBlock(
+  e: GestureEvent,
+  sessionId: string,
+  date: string,
+  handle: 'body' | 'top' | 'bottom',
+  continuation = false,
+): void {
   const state = useStore.getState()
   const wasSelected = state.selection?.sessionId === sessionId && state.selection.date === date
   selectSession(sessionId, date)
-  begin(e, { kind: 'block', handle, sessionId, workItemId: null, date, wasSelected })
+  begin(e, { kind: 'block', handle, sessionId, workItemId: null, date, continuation, wasSelected })
 }
 
 export function downEmpty(e: GestureEvent, date: string): void {
   const armed = useStore.getState().armed
   if (!armed) clearSelection()
-  begin(e, { kind: 'empty', handle: 'body', sessionId: null, workItemId: null, date, wasSelected: false })
+  begin(e, { kind: 'empty', handle: 'body', sessionId: null, workItemId: null, date, continuation: false, wasSelected: false })
 }
 
 export function downList(e: GestureEvent, workItemId: string): void {
   clearSelection()
-  begin(e, { kind: 'list', handle: 'body', sessionId: null, workItemId, date: '', wasSelected: false })
+  begin(e, { kind: 'list', handle: 'body', sessionId: null, workItemId, date: '', continuation: false, wasSelected: false })
 }
 
 export function downChip(e: GestureEvent, sessionId: string): void {
-  begin(e, { kind: 'chip', handle: 'body', sessionId, workItemId: null, date: '', wasSelected: false })
+  begin(e, { kind: 'chip', handle: 'body', sessionId, workItemId: null, date: '', continuation: false, wasSelected: false })
 }
 
 export function downAllDay(e: GestureEvent, date: string): void {
-  begin(e, { kind: 'allday', handle: 'body', sessionId: null, workItemId: null, date, wasSelected: false })
+  begin(e, { kind: 'allday', handle: 'body', sessionId: null, workItemId: null, date, continuation: false, wasSelected: false })
 }
 
 function beginDrag(): void {
@@ -301,9 +322,8 @@ function beginDrag(): void {
     originStart = session.start
     originEnd = session.end
     span = session.end - session.start
-    const pointerMinute = minuteAt(press.y)
-    const downDelta = diffDays(session.date, press.date)
-    grab = pointerMinute + downDelta * 1440 - session.start
+    // How far below the block's top it was picked up, measured in the pressed column.
+    grab = minuteAt(press.y) - segmentTop(session.start, press.continuation)
     dragKind = press.handle === 'top' ? 'resizeTop' : press.handle === 'bottom' ? 'resizeBottom' : 'move'
     document.body.style.cursor = dragKind === 'move' ? 'grabbing' : 'ns-resize'
     hideBlock(session.id, press.date)
@@ -411,48 +431,47 @@ function updateDrag(x: number, y: number): void {
   const session = press.sessionId ? useStore.getState().sessions[press.sessionId] : undefined
   if (!session || session.start == null || session.end == null) return
   const repeating = session.repeat !== 'none'
+  // A repeating block is edited on the day it was pressed; its series keeps its own start date.
+  const base = repeating ? press.date : session.date
   if (dragKind === 'move') {
+    // A repeating block only changes its time, so it stays in the pressed column.
     const targetDate = repeating ? session.date : date
-    const dayDelta = repeating ? 0 : diffDays(session.date, targetDate)
-    const raw = minute + dayDelta * 1440 - grab
-    const maxStart = Math.min(1435, 2880 - span)
-    const start = Math.max(0, Math.min(maxStart, Math.round(raw / 5) * 5))
     const col = repeating ? Math.max(0, measure.dates.indexOf(press.date)) : index
+    const start = moveStart(minute, grab, span)
     paintBlock(session, start, start + span, col)
-    showGuide(((start % 1440) + 1440) % 1440, null)
-    const top = start >= 1440 ? start - 1440 : start
-    const bottom = Math.min(top + span, 1440)
+    showGuide(start, null)
+    const liveDay = repeating ? press.date : targetDate
     layoutTarget(
-      targetDate,
-      { sessionId: session.id, instanceDate: targetDate, top, bottom, isContinuation: false },
+      liveDay,
+      { sessionId: session.id, instanceDate: liveDay, top: start, bottom: Math.min(start + span, 1440), isContinuation: false },
       session.id,
     )
     lastDate = targetDate
     originStart = start
   } else if (dragKind === 'resizeTop') {
     const start = Math.max(0, Math.min(Math.min(1435, originEnd - 15), Math.round(minute / 5) * 5))
-    const col = Math.max(0, measure.dates.indexOf(session.date))
+    const col = Math.max(0, measure.dates.indexOf(base))
     paintBlock(session, start, originEnd, col)
     showGuide(start, originEnd > 1440 ? 1440 : originEnd)
     layoutTarget(
-      session.date,
-      { sessionId: session.id, instanceDate: session.date, top: start, bottom: Math.min(originEnd, 1440), isContinuation: false },
+      base,
+      { sessionId: session.id, instanceDate: base, top: start, bottom: Math.min(originEnd, 1440), isContinuation: false },
       session.id,
     )
     originStart = start
     lastDate = session.date
   } else if (dragKind === 'resizeBottom') {
-    const columnDate = measure.dates[index] ?? session.date
-    let absEnd = diffDays(session.date, columnDate) * 1440 + Math.round(minute / 5) * 5
-    const nextVisible = measure.dates.includes(addDays(session.date, 1))
+    const columnDate = measure.dates[index] ?? base
+    let absEnd = diffDays(base, columnDate) * 1440 + Math.round(minute / 5) * 5
+    const nextVisible = measure.dates.includes(addDays(base, 1))
     const cap = nextVisible ? 2880 : Math.max(1440, session.end)
     absEnd = Math.max(originStart + 15, Math.min(cap, absEnd))
-    const col = Math.max(0, measure.dates.indexOf(session.date))
+    const col = Math.max(0, measure.dates.indexOf(base))
     paintBlock(session, originStart, absEnd, col)
     showGuide(originStart, absEnd > 1440 ? 1440 : absEnd)
     layoutTarget(
-      session.date,
-      { sessionId: session.id, instanceDate: session.date, top: originStart, bottom: Math.min(absEnd, 1440), isContinuation: false },
+      base,
+      { sessionId: session.id, instanceDate: base, top: originStart, bottom: Math.min(absEnd, 1440), isContinuation: false },
       session.id,
     )
     originEnd = absEnd

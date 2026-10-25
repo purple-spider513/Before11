@@ -30,3 +30,18 @@ export function dayIndexFromPointer(clientX: number, columnsLeft: number, colW: 
 export function handleInner(heightPx: number): number {
   return Math.min(4, Math.floor((heightPx - 8) / 2))
 }
+
+/**
+ * Where a moved block starts, in minutes after midnight of the column under the pointer.
+ * `grab` is how far below the block's top the pointer picked it up, so the block keeps
+ * its place under the pointer. Snaps to 5 minutes and keeps the block on that day.
+ */
+export function moveStart(pointerMinute: number, grab: number, span: number): number {
+  const maxStart = Math.min(1435, 2880 - span)
+  return Math.max(0, Math.min(maxStart, Math.round((pointerMinute - grab) / 5) * 5))
+}
+
+/** The block's top in the pressed column: a continuation (the part after midnight) starts a day earlier. */
+export function segmentTop(start: number, continuation: boolean): number {
+  return continuation ? start - 1440 : start
+}
