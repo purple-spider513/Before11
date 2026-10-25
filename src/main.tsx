@@ -1,15 +1,17 @@
-import { StrictMode, useSyncExternalStore } from 'react'
+import { StrictMode, Suspense, lazy, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import { installExitWatcher } from './ui/depart.ts'
 import { startMotion } from './ui/motion.ts'
-import { Probe } from './probe/Probe.tsx'
 import { bootStore } from './store/boot.ts'
 import { startClock } from './store/clock.ts'
 import { useStore } from './store/store.ts'
 import { onUser } from './supabase/auth.ts'
 import { startSync } from './supabase/listen.ts'
 import { App } from './ui/App.tsx'
+
+// The probe is a connection test page, so it loads only when opened.
+const Probe = lazy(() => import('./probe/Probe.tsx').then((m) => ({ default: m.Probe })))
 
 startMotion()
 installExitWatcher()
@@ -30,7 +32,12 @@ function subscribe(onChange: () => void) {
 
 function Root() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '')
-  if (hash === '#probe') return <Probe />
+  if (hash === '#probe')
+    return (
+      <Suspense fallback={null}>
+        <Probe />
+      </Suspense>
+    )
   return <App />
 }
 
