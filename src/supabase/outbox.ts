@@ -149,15 +149,31 @@ async function send(op: OutboxOp): Promise<
   return { ok: false, kind: 'error', code: error.code || errorCode(error) }
 }
 
+function opKeys(op: OutboxOp): string[] {
+  return op.kind === 'upsert' ? [holdKey(op.table, op.id)] : op.ids.map((id) => holdKey(op.table, id))
+}
+
+/**
+ * Sends queued writes in order. A write the server rejects (a bad row, a missing column)
+ * stays queued and is skipped for this pass, so it cannot hold every later write back.
+ * A later write to the same row waits behind it, which keeps each row's order.
+ */
 export async function flush(): Promise<void> {
   if (flushing) return
   flushing = true
   let retriedAuth = false
+  let sent = false
+  const rejected = new Set<string>()
+  let rejectedCode: string | null = null
   try {
     for (;;) {
       const box = loadOutbox()
-      if (box.length === 0) return
-      const head = box[0]
+      const head = box.find((item) => !opKeys(item).some((key) => rejected.has(key)))
+      if (!head) {
+        if (rejectedCode) useStore.setState({ sync: { state: 'error', code: rejectedCode } })
+        else if (sent) useStore.setState({ sync: { state: 'ok' } })
+        return
+      }
       let result: Awaited<ReturnType<typeof send>>
       try {
         result = await send(head)
@@ -170,13 +186,15 @@ export async function flush(): Promise<void> {
         return
       }
       if (result.ok) {
+        // A newer coalesced write to the same row may have replaced this one during the request; keep that one.
         const current = loadOutbox()
-        if (sameOp(current[0], head)) {
-          const next = current.slice(1)
+        const at = current.findIndex((item) => sameOp(item, head))
+        if (at >= 0) {
+          const next = current.slice(0, at).concat(current.slice(at + 1))
           saveOutbox(next)
           releaseHeld(head, next)
         }
-        useStore.setState({ sync: { state: 'ok' } })
+        sent = true
         retriedAuth = false
         continue
       }
@@ -191,8 +209,12 @@ export async function flush(): Promise<void> {
         useStore.setState({ sync: { state: 'offline' } })
         return
       }
-      useStore.setState({ sync: { state: 'error', code: result.code } })
-      return
+      if (result.kind === 'auth') {
+        useStore.setState({ sync: { state: 'error', code: result.code } })
+        return
+      }
+      for (const key of opKeys(head)) rejected.add(key)
+      rejectedCode = rejectedCode ?? result.code
     }
   } finally {
     flushing = false

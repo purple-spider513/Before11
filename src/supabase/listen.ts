@@ -90,24 +90,29 @@ export function startSync(uid: string): () => void {
 
   const channel = client.channel(`b11-data-${++channelSeq}`)
   for (const table of TABLES) {
+    const onUpsert = (payload: unknown) => {
+      if (stopped) return
+      const event = payload as { new: Record<string, unknown> }
+      const model = modelFromRemote(table, event.new)
+      const id = table === 'profiles' ? uid : String((model as { id: string }).id)
+      applyRemoteUpsert(table, model, id)
+    }
+    channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `user_id=eq.${uid}` }, onUpsert)
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `user_id=eq.${uid}` }, onUpsert)
+    // Supabase can only filter deletes on tables with full replica identity, and a delete only carries
+    // the primary key. So deletes are heard unfiltered. An id this account doesn't have is ignored.
     channel.on(
       'postgres_changes',
-      { event: '*', schema: 'public', table, filter: `user_id=eq.${uid}` },
+      { event: 'DELETE', schema: 'public', table },
       (payload) => {
         if (stopped) return
-        const event = payload as unknown as {
-          eventType: string
-          new: Record<string, unknown>
-          old: Record<string, unknown>
-        }
-        if (event.eventType === 'DELETE') {
-          const id = table === 'profiles' ? String(event.old.user_id ?? uid) : String(event.old.id ?? '')
-          if (id) applyRemoteRemove(table, id)
+        const old = (payload as { old: Record<string, unknown> }).old ?? {}
+        if (table === 'profiles') {
+          if (old.user_id === uid) applyRemoteRemove(table, uid)
           return
         }
-        const model = modelFromRemote(table, event.new)
-        const id = table === 'profiles' ? uid : String((model as { id: string }).id)
-        applyRemoteUpsert(table, model, id)
+        const id = String(old.id ?? '')
+        if (id) applyRemoteRemove(table, id)
       },
     )
   }
