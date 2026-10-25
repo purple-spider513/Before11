@@ -1,22 +1,7 @@
+import { formatLeft, untilDeadline } from '../model/deadline.ts'
 import { groupUnfinished } from '../model/list.ts'
 import { useStore } from '../store/store.ts'
 import styles from './Countdown.module.css'
-
-export const DEADLINE_MINUTE = 23 * 60
-/** Before this minute the night still belongs to yesterday's deadline. */
-const MORNING_MINUTE = 5 * 60
-
-export function untilDeadline(now: number): number | null {
-  if (now >= DEADLINE_MINUTE || now < MORNING_MINUTE) return null
-  return DEADLINE_MINUTE - now
-}
-
-export function formatLeft(minutes: number): string {
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (h === 0) return `${m}m`
-  return m === 0 ? `${h}h` : `${h}h ${m}m`
-}
 
 /** Time left until 11 PM, and how much is still due tonight. */
 export function Countdown() {

@@ -7,7 +7,7 @@ import { Block } from './Block.tsx'
 import { NowLine } from './NowLine.tsx'
 import { downEmpty } from './gesture/controller.ts'
 import { blockBox, fullBox, minuteToPx } from './gesture/geometry.ts'
-import { DEADLINE_MINUTE } from '../Countdown.tsx'
+import { DEADLINE_MINUTE } from '../../model/deadline.ts'
 import styles from './DayColumn.module.css'
 
 export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: DateStr; view: View; colW: number }) {
