@@ -2,8 +2,9 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // Local dev stays at /before11/. The GitHub Pages project site is /Before11/.
-export default defineConfig(({ command }) => ({
-  base: command === 'serve' ? '/before11/' : '/Before11/',
+// The desktop app (desktop/) serves its own copy from the root.
+export default defineConfig(({ command, mode }) => ({
+  base: mode === 'desktop' ? '/' : command === 'serve' ? '/before11/' : '/Before11/',
   plugins: [react()],
   build: {
     rolldownOptions: {
