@@ -68,7 +68,6 @@ function Planner() {
             sessionId={popover.sessionId}
             date={popover.date}
             isNew={popover.isNew}
-            quick={popover.quick}
           />
         ) : popover ? (
           <OverflowPopover key="more" date={popover.date} ids={popover.ids} besideId={popover.besideId} />

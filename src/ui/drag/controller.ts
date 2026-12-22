@@ -50,6 +50,8 @@ interface Press {
   continuation: boolean
   /** This press closed an open panel, so on its own it does nothing else. */
   dismissed: boolean
+  /** The pressed block was already selected, so a click unselects it. */
+  selected: boolean
 }
 
 interface Drag {
@@ -137,11 +139,11 @@ function spanFor(workItemId: string): number {
 
 // ---- press ----
 
-function begin(e: PressEvent, partial: Omit<Press, 'pointerId' | 'el' | 'x' | 'y' | 'dismissed'>): void {
+function begin(e: PressEvent, partial: Omit<Press, 'pointerId' | 'el' | 'x' | 'y' | 'dismissed' | 'selected'>, selected = false): void {
   if (e.button !== 0) return
   if (press) cancelGesture()
   const el = e.currentTarget as HTMLElement
-  press = { ...partial, el, pointerId: e.pointerId, x: e.clientX, y: e.clientY, dismissed: wasDismiss(e.timeStamp) }
+  press = { ...partial, el, pointerId: e.pointerId, x: e.clientX, y: e.clientY, dismissed: wasDismiss(e.timeStamp), selected }
   x = e.clientX
   y = e.clientY
   hideTooltip()
@@ -178,8 +180,14 @@ export function pressBlock(
   continuation: boolean,
 ): void {
   if (e.button !== 0) return
+  const selected = isSelected(sessionId, date)
   selectSession(sessionId, date)
-  begin(e, { kind: 'block', handle, sessionId, workItemId: null, date, continuation })
+  begin(e, { kind: 'block', handle, sessionId, workItemId: null, date, continuation }, selected)
+}
+
+function isSelected(sessionId: string, date: DateStr): boolean {
+  const { selection } = useStore.getState()
+  return selection?.sessionId === sessionId && selection.date === date
 }
 
 export function pressEmpty(e: PressEvent, date: DateStr): void {
@@ -193,7 +201,9 @@ export function pressRow(e: PressEvent, workItemId: string): void {
 }
 
 export function pressChip(e: PressEvent, sessionId: string, date: DateStr): void {
-  begin(e, { kind: 'chip', handle: 'body', sessionId, workItemId: null, date, continuation: false })
+  // A chip shows no outline, so it only counts as selected while its panel is open.
+  const selected = wasDismiss(e.timeStamp) && isSelected(sessionId, date)
+  begin(e, { kind: 'chip', handle: 'body', sessionId, workItemId: null, date, continuation: false }, selected)
 }
 
 export function gestureActive(): boolean {
@@ -483,7 +493,7 @@ function drop(): void {
     else if (kind === 'resizeBottom' && id) {
       resizeSession(id, start, end)
       landDate = held.continuation && end > 1440 ? held.date : base
-    } else if (kind === 'draw') id = createPlain({ date: held.date, start, end, quick: false })
+    } else if (kind === 'draw') id = createPlain({ date: held.date, start, end })
     else if (kind === 'chip' && id) placeChip(id, landDate, start, drag?.span)
     else if (kind === 'list' && held.workItemId) {
       id = createLinked({
@@ -527,19 +537,19 @@ export function cancelGesture(): boolean {
 function click(): void {
   if (!press) return
   if (press.kind === 'list' && press.workItemId) toggleRow(press.workItemId)
-  else if ((press.kind === 'chip' || press.kind === 'block') && press.sessionId) openBlock(press.sessionId, press.date)
+  else if ((press.kind === 'chip' || press.kind === 'block') && press.sessionId) {
+    if (press.selected) {
+      clearSelection()
+      press.el.blur()
+    } else openBlock(press.sessionId, press.date)
+  }
   else if (press.kind === 'empty' && !press.dismissed) {
+    // Pressing already cleared the selection. A click adds nothing unless work is waiting to be placed.
     const host = hostOf(press.el)
-    if (!host) return
-    const minute = minuteAt(host, press.y)
     const { armed } = useStore.getState()
-    if (armed) {
-      const slot = armedSlot(armed.workItemId, press.date, minute)
-      createLinked({ workItemId: armed.workItemId, date: slot.date, start: slot.start, end: slot.end, disarm: true })
-      return
-    }
-    const start = clamp(Math.floor(minute / 30) * 30, 0, 1380)
-    createPlain({ date: press.date, start, end: start + 60, quick: true })
+    if (!host || !armed) return
+    const slot = armedSlot(armed.workItemId, press.date, minuteAt(host, press.y))
+    createLinked({ workItemId: armed.workItemId, date: slot.date, start: slot.start, end: slot.end, disarm: true })
   }
 }
 

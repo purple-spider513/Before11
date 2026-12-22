@@ -294,7 +294,7 @@ describe('courses and estimates', () => {
   })
 
   it('drops a new block without leaving anything behind', () => {
-    const id = createPlain({ date: today, start: 600, end: 660, quick: true })
+    const id = createPlain({ date: today, start: 600, end: 660 })
     expect(useStore.getState().sessions[id]).toBeDefined()
     discardNew(id)
     expect(useStore.getState().sessions).toEqual({})
