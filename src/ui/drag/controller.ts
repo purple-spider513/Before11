@@ -21,9 +21,10 @@ import { useStore } from '../../store/store.ts'
 import { PX_PER_MIN, blockHeight, dayIndexFromPointer, minuteFromPointer, moveStart, segmentTop, snapNear } from '../calendar/geometry.ts'
 import { blockElement, currentHost, hostOf, layoutBox, type GridHost } from '../calendar/hosts.ts'
 import { wasDismiss } from '../dismiss.ts'
-import { hideTooltip } from '../parts/Tooltip.tsx'
+import { hideTooltip, quietTooltip } from '../parts/Tooltip.tsx'
 import { edgeSpeed } from './autoscroll.ts'
 import { IDLE, useDrag, type DragKind, type Look, type Slot } from './dragStore.ts'
+import { useFeel } from './feel.ts'
 import { ghost, type Box } from './ghost.ts'
 
 export interface PressEvent {
@@ -345,7 +346,9 @@ function frame(now: number): void {
     const free = drag.kind === 'list' || drag.kind === 'chip'
     const speed = edgeSpeed(y, rect.top, rect.bottom, !free)
     if (speed) {
+      const before = host.scroller.scrollTop
       host.scroller.scrollTop += speed * seconds
+      ghost.scrolled(host.scroller.scrollTop - before)
       rest.since = now
     }
   }
@@ -364,6 +367,31 @@ function checkRest(now: number): void {
     step = FINE_STEP
     useDrag.setState({ fine: true })
   }
+}
+
+/** Where the landing spot is drawn on `date`. */
+function slotBox(date: DateStr): Box | null {
+  return layoutBox(document.querySelector<HTMLElement>(`[data-slot="${date}"]`))
+}
+
+/** How far a notched copy gives toward the pointer: barely near a stop, all the way halfway between two. */
+function give(raw: number, stop: number): number {
+  return clamp((raw - stop) / (step / 2), -1, 1) ** 3 * (step / 2) * PX_PER_MIN
+}
+
+/** Puts the copy on the landing spot itself. False if this drag follows the pointer instead. */
+function followSlot(date: DateStr, giveTop: number, giveBottom: number, lean: number): boolean {
+  const { follow } = useFeel.getState().feel
+  if (follow === 'pointer') return false
+  const box = slotBox(date)
+  if (!box) return true
+  if (follow === 'notch') {
+    box.left += (lean - box.left - box.width / 2) * 0.06
+    box.top += giveTop
+    box.height += giveBottom - giveTop
+  }
+  ghost.aim(box)
+  return true
 }
 
 function show(slot: Slot | null, over: { zone: 'allday' | 'month'; date: DateStr } | null = null): void {
@@ -393,10 +421,12 @@ function updateMove(): void {
   drag.start = moveStart(minuteAt(host, y), drag.grab, span, step, drag.from?.start)
   drag.end = drag.start + span
   const date = drag.repeating ? drag.base : dateAt(host, x)
-  const width = columnWidth(host) - 8
+  show({ date, start: drag.start, end: drag.end, fill: drag.look.fill })
+  const off = give(minuteAt(host, y) - drag.grab, drag.start)
+  if (followSlot(date, off, off, pointerX)) return
+  const width = slotBox(date)?.width ?? columnWidth(host) - 8
   ghost.hold(pointerX, y)
   ghost.shape(width, blockHeight(0, span), drag.across * width, drag.grab * PX_PER_MIN)
-  show({ date, start: drag.start, end: drag.end, fill: drag.look.fill })
 }
 
 function updateDraw(): void {
@@ -418,9 +448,16 @@ function updateDraw(): void {
   drag.end = end
   const top = Math.min(anchor, raw)
   const bottom = Math.max(anchor, raw, top + 15)
-  ghost.hold(x, y)
-  ghost.place({ left: rect.left + 2, top: yOf(host, top), width: rect.width - 8, height: (bottom - top) * PX_PER_MIN - 1 })
   show({ date: press.date, start, end, fill: drag.look.fill })
+  const up = to < anchor
+  if (followSlot(press.date, up ? give(raw, start) : 0, up ? 0 : give(raw, end), rect.left + rect.width / 2)) return
+  const spot = slotBox(press.date)
+  ghost.place({
+    left: spot?.left ?? rect.left + 2,
+    top: yOf(host, top),
+    width: spot?.width ?? rect.width - 8,
+    height: (bottom - top) * PX_PER_MIN - 1,
+  })
 }
 
 function updateResize(): void {
@@ -451,31 +488,38 @@ function updateResize(): void {
     rawBottom = press.continuation ? Math.max(1, raw - 1440) : Math.min(raw, 1440)
   }
   const column = press.el.closest('[data-zone="grid"]')?.getBoundingClientRect()
-  const left = column ? column.left + 2 : drag.origin.left
-  const width = column ? column.width - 8 : drag.origin.width
-  ghost.hold(x, y)
-  ghost.place({ left, top: yOf(host, rawTop), width, height: Math.max(1, (rawBottom - rawTop) * PX_PER_MIN - 1) })
   show({ date: base, start: drag.start, end: drag.end, fill: drag.look.fill })
+  const shift = press.continuation ? 1440 : 0
+  const giveTop = drag.kind === 'resizeTop' ? give(rawTop, drag.start) : 0
+  const giveBottom = drag.kind === 'resizeBottom' && drag.end - shift <= 1440 ? give(rawBottom, drag.end - shift) : 0
+  if (followSlot(press.date, giveTop, giveBottom, column ? column.left + column.width / 2 : x)) return
+  const spot = slotBox(press.date)
+  const left = spot?.left ?? drag.origin.left
+  const width = spot?.width ?? drag.origin.width
+  ghost.place({ left, top: yOf(host, rawTop), width, height: Math.max(1, (rawBottom - rawTop) * PX_PER_MIN - 1) })
 }
 
 /** Carrying a list item or an all-day chip: a pill until it is over a day, then a block. */
 function updateCarry(): void {
   if (!press || !drag) return
-  ghost.hold(x, y)
   const hit = zoneAt(x, y)
   const host = hit?.zone === 'grid' ? hostOf(hit.el) : null
   drag.host = host
   if (hit && host) {
-    const width = columnWidth(host) - 8
     const height = blockHeight(0, drag.span)
     const grip = Math.min(14, height / 2)
     drag.start = moveStart(minuteAt(host, y), grip / PX_PER_MIN, drag.span, step)
     drag.end = drag.start + drag.span
-    ghost.shape(width, height, clamp(drag.across, 0.1, 0.6) * width, grip)
     show({ date: hit.date, start: drag.start, end: drag.end, fill: drag.look.fill })
     dwell(null)
+    const off = give(minuteAt(host, y) - grip / PX_PER_MIN, drag.start)
+    if (followSlot(hit.date, off, off, x)) return
+    const width = slotBox(hit.date)?.width ?? columnWidth(host) - 8
+    ghost.hold(x, y)
+    ghost.shape(width, height, clamp(drag.across, 0.1, 0.6) * width, grip)
     return
   }
+  ghost.hold(x, y)
   ghost.shape(PILL.width, PILL.height, clamp(drag.across, 0.1, 0.6) * PILL.width, PILL.height / 2)
   if (drag.kind === 'list' && hit && (hit.zone === 'allday' || hit.zone === 'month')) {
     show(null, { zone: hit.zone, date: hit.date })
@@ -497,7 +541,10 @@ function dwell(date: DateStr | null): void {
 
 /** The floating copy glides into `target`, then the real element shows in its place. */
 function settle(hiddenId: string | null, target: () => Box | null): void {
-  ghost.land(target, () => {
+  quietTooltip()
+  // A block that lands selected gets its outline on the way down, not all at once at the end.
+  const { selection } = useStore.getState()
+  ghost.land(target, hiddenId !== null && selection?.sessionId === hiddenId, () => {
     if (useDrag.getState().kind === null && useDrag.getState().hiddenId === hiddenId) useDrag.setState(IDLE)
   })
 }

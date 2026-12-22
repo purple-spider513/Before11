@@ -9,6 +9,7 @@ import { courseById, type DateStr, type View } from '../../model/types.ts'
 import { useStore } from '../../store/store.ts'
 import { pressEmpty } from '../drag/controller.ts'
 import { useDrag, type DragState, type Slot } from '../drag/dragStore.ts'
+import { useFeel } from '../drag/feel.ts'
 import { Block } from './Block.tsx'
 import { LogLane } from './LogLane.tsx'
 import { TrackStrip } from './TrackStrip.tsx'
@@ -55,12 +56,13 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
   const hiddenId = useDrag((s) => (segments.some((segment) => segment.sessionId === s.hiddenId) ? s.hiddenId : null))
   const hiddenDate = useDrag((s) => s.hiddenDate)
   const lifted = useDrag((s) => s.kind !== null)
+  const calm = useFeel((s) => s.feel.calm)
 
   const hidden = segments.filter((segment) => isHidden({ hiddenId, hiddenDate }, segment))
-  // While a block is in the air its neighbors close the gap it left and open one where it would land.
+  // Unless they keep still, while a block is in the air its neighbors close the gap it left and open one where it would land.
   const present = lifted ? segments.filter((segment) => !hidden.includes(segment)) : segments
   const resting = layoutDay(segments)
-  const layout = slot || (lifted && hidden.length) ? layoutDay(slot ? [...present, slotSegment(slot, date)] : present) : resting
+  const layout = calm ? resting : slot || (lifted && hidden.length) ? layoutDay(slot ? [...present, slotSegment(slot, date)] : present) : resting
   const more = new Map(layout.overflow.map((pair) => [pair.anchorId, pair.hiddenIds.filter((id) => id !== SLOT)]))
   const slotLayout = slot ? layout.byId[SLOT] : undefined
 
@@ -109,20 +111,22 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
       </AnimatePresence>
       {logged ? <LogLane date={date} /> : null}
       <TrackStrip date={date} />
-      {slot ? <SlotView slot={slot} segment={slotSegment(slot, date)} col={slotLayout?.hidden ? 0 : (slotLayout?.col ?? 0)} cols={slotLayout?.hidden ? 1 : (slotLayout?.cols ?? 1)} /> : null}
+      {slot ? <SlotView date={date} slot={slot} segment={slotSegment(slot, date)} col={slotLayout?.hidden ? 0 : (slotLayout?.col ?? 0)} cols={slotLayout?.hidden ? 1 : (slotLayout?.cols ?? 1)} /> : null}
       {isToday ? <NowLine /> : null}
     </div>
   )
 })
 
 /** The landing spot: an outline in the block's color. */
-function SlotView({ slot, segment, col, cols }: { slot: Slot; segment: Segment; col: 0 | 1; cols: 1 | 2 }) {
+function SlotView({ date, slot, segment, col, cols }: { date: DateStr; slot: Slot; segment: Segment; col: 0 | 1; cols: 1 | 2 }) {
   const height = blockHeight(segment.top, segment.bottom)
+  const outlined = useFeel((s) => s.feel.follow === 'pointer')
   // The floating copy shows the time, except when placing with a click, where there is no copy.
   const labelled = useDrag((s) => s.kind === null)
   return (
     <div
-      className={styles.slot}
+      className={outlined || labelled ? styles.slot : `${styles.slot} ${styles.unseen}`}
+      data-slot={date}
       style={{ ...blockBox(col, cols), top: minuteToPx(segment.top), height, '--c': slot.fill } as React.CSSProperties}
     >
       {labelled && height >= 18 ? <span className="nums">{formatRange(slot.start, slot.end)}</span> : null}

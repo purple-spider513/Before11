@@ -31,7 +31,7 @@
 }
 
 .lifted {
-  transform: scale(1.025);
+  transform: scale(var(--lift, 1.02));
   box-shadow: var(--lift-shadow);
 }
 
@@ -40,7 +40,10 @@
   transform: none;
   box-shadow: none;
   background: color-mix(in srgb, var(--c) 34%, var(--bg-grid));
+  transition-duration: var(--dur);
 }
+
+.layer[data-landing='ring'] .copy { box-shadow: 0 0 0 1.5px var(--bg-grid), 0 0 0 3.5px var(--accent); }
 
 .name,
 .line {
@@ -53,6 +56,11 @@
 
 .name { font-weight: 600; }
 
+/* No room for three lines: the course and the time stay. */
+@container (max-height: 49px) {
+  .extra:has(~ .time) { display: none; }
+}
+
 /* Too short for two lines: everything goes on one. */
 @container (max-height: 38px) {
   .copy {
@@ -62,7 +70,8 @@
     padding-block: 0;
   }
 
-  .name { min-width: 30%; }
+  /* The time is what you are choosing, so the name gives way first. */
+  .name { flex-shrink: 100; }
 }
 
 /* A ruler down the left edge, one mark every 5 minutes, while the drag snaps that finely. */

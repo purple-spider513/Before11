@@ -20,9 +20,9 @@ export function DragLayer() {
     <div ref={ref} className={styles.layer} aria-hidden="true">
       <div className={resizing ? styles.copy : `${styles.copy} ${styles.lifted}`} style={{ '--c': look?.fill } as CSSProperties}>
         {look?.sub ? <div className={styles.name}>{look.sub}</div> : null}
-        <div className={look?.sub ? styles.line : styles.name}>{look?.title}</div>
+        <div className={look?.sub ? `${styles.line} ${styles.extra}` : styles.name}>{look?.title}</div>
         <div className={fine ? `${styles.ticks} ${styles.fine}` : styles.ticks} />
-        {time ? <div className={`${styles.line} nums`}>{time}</div> : null}
+        {time ? <div className={`${styles.line} ${styles.time} nums`}>{time}</div> : null}
       </div>
     </div>
   )

@@ -41,6 +41,9 @@
   pointer-events: none;
 }
 
+/* The floating copy sits on the landing spot itself, so the outline would only double it. */
+.unseen { visibility: hidden; }
+
 .now {
   position: absolute;
   top: 0;
