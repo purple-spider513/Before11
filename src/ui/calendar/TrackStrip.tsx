@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { formatRange } from '../../model/minutes.ts'
 import { SLOT_MINUTES, slotStart, usedIn } from '../../model/timeLog.ts'
 import type { DateStr } from '../../model/types.ts'
+import { clearSelection } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { setTrackedVerdict, useTrackedStrip, type TrackedSpan } from '../../store/tracked.ts'
 import { Popover } from '../parts/Popover.tsx'
@@ -32,6 +33,7 @@ export function TrackStrip({ date }: { date: DateStr }) {
           title={`${formatRange(span.start, span.end)}\n${span.label}`}
           aria-label={`${formatRange(span.start, span.end)}: ${span.label}`}
           onClick={(e) => {
+            clearSelection()
             anchor.current = e.currentTarget
             setOpen(slotStart(span.start))
           }}

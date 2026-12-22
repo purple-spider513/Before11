@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ENTRY_MAX, SLOT_MINUTES, entryId, slotStart } from '../../model/timeLog.ts'
 import { formatRange } from '../../model/minutes.ts'
 import type { DateStr } from '../../model/types.ts'
+import { clearSelection } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { setTypedEntry } from '../../store/timeLog.ts'
 import { useTrackedSlots } from '../../store/tracked.ts'
@@ -48,7 +49,11 @@ export function LogLane({ date }: { date: DateStr }) {
             style={place}
             aria-label={text ? `${when}: ${text}${typed ? '' : ' (tracked)'}` : `Write what you did, ${when}`}
             title={text ? `${when}\n${text}${typed ? '' : ' (tracked)'}` : when}
-            onClick={() => setEditing(start)}
+            onClick={() => {
+              // Otherwise Backspace after writing would delete a block that was still selected.
+              clearSelection()
+              setEditing(start)
+            }}
           >
             {text ?? '+'}
           </button>

@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { setLogRemind, toggleLog } from '../../store/actions.ts'
+import { clearSelection, setLogRemind, toggleLog } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { IconButton } from '../parts/IconButton.tsx'
 import { Popover } from '../parts/Popover.tsx'
@@ -29,7 +29,10 @@ export function LogMenu() {
         icon="log"
         label="Time log"
         aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          clearSelection()
+          setOpen((was) => !was)
+        }}
       />
       <AnimatePresence>
         {open ? (
