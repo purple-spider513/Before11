@@ -6,7 +6,8 @@ import { errorCode, supabase } from './client.ts'
 import { isCacheFilled, markCacheFilled, modelFromRemote } from './cache.ts'
 import { enqueueWrite } from './write.ts'
 import { flush, outboxHas } from './outbox.ts'
-import { profileToDb } from './rows.ts'
+import { profileToDb, timeEntryFromDb } from './rows.ts'
+import { applyEntryRemove, applyEntryUpsert, replaceEntries } from '../store/timeLog.ts'
 
 const TABLES = ['courses', 'work_items', 'sessions', 'profiles'] as const
 let channelSeq = 0
@@ -14,6 +15,17 @@ let channelSeq = 0
 function offlineError(error: { code?: string | null } | null): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
   return !error?.code
+}
+
+/**
+ * Read on its own, and subscribed on its own channel, so a project that has not run
+ * `supabase/time_entries.sql` yet still syncs everything else.
+ */
+async function refetchEntries(): Promise<void> {
+  if (!supabase) return
+  const { data, error } = await supabase.from('time_entries').select('*')
+  if (error) return
+  replaceEntries(((data ?? []) as Record<string, unknown>[]).map(timeEntryFromDb))
 }
 
 async function refetchAll(uid: string): Promise<void> {
@@ -75,6 +87,7 @@ export function startSync(uid: string): () => void {
 
   const refetch = () => {
     void refetchAll(uid)
+    void refetchEntries()
   }
 
   const beginFallback = () => {
@@ -117,6 +130,19 @@ export function startSync(uid: string): () => void {
     )
   }
 
+  const entries = client.channel(`b11-log-${channelSeq}`)
+  const onEntry = (payload: unknown) => {
+    if (!stopped) applyEntryUpsert(timeEntryFromDb((payload as { new: Record<string, unknown> }).new))
+  }
+  const table = 'time_entries'
+  entries.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `user_id=eq.${uid}` }, onEntry)
+  entries.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `user_id=eq.${uid}` }, onEntry)
+  entries.on('postgres_changes', { event: 'DELETE', schema: 'public', table }, (payload) => {
+    const id = String((payload as { old: Record<string, unknown> }).old?.id ?? '')
+    if (!stopped && id) applyEntryRemove(id)
+  })
+  entries.subscribe()
+
   startupTimer = window.setTimeout(beginFallback, 10_000)
   channel.subscribe((status) => {
     if (stopped) return
@@ -157,5 +183,6 @@ export function startSync(uid: string): () => void {
     window.removeEventListener('offline', onOffline)
     document.removeEventListener('visibilitychange', onVisible)
     void client.removeChannel(channel)
+    void client.removeChannel(entries)
   }
 }

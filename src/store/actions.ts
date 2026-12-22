@@ -16,7 +16,7 @@ import { withCourse } from '../model/list.ts'
 import { courseToDb, sessionToDb, workItemToDb } from '../supabase/rows.ts'
 import { enqueueWrite, scheduleWrite } from '../supabase/write.ts'
 import { holdWrites, type Change, type UpsertChange } from '../supabase/outbox.ts'
-import { deviceId, deviceTz, saveLastCourseId, saveListCollapsed, saveView } from './device.ts'
+import { deviceId, deviceTz, saveLastCourseId, saveListCollapsed, saveLogOpen, saveLogRemind, saveView } from './device.ts'
 import { useStore, type State } from './store.ts'
 import { pushUndo, undo as undoStack, type UndoOp } from './undo.ts'
 
@@ -133,6 +133,22 @@ function showPanel(panel: State['panel']): Partial<State> {
 
 export function setPanel(panel: State['panel']): void {
   useStore.setState({ ...showPanel(panel), addOpen: false, editingWorkItemId: null })
+}
+
+export function toggleLog(): void {
+  const next = !useStore.getState().logOpen
+  saveLogOpen(next)
+  useStore.setState({ logOpen: next })
+}
+
+/** Asks for notification permission the first time reminders are switched on. */
+export function setLogRemind(on: boolean): void {
+  saveLogRemind(on)
+  useStore.setState({ logRemind: on })
+  if (on && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    // Redraws the menu, which says so if the answer was no.
+    void Notification.requestPermission().then(() => useStore.setState({ logRemind: useStore.getState().logRemind }))
+  }
 }
 
 export function openAdd(): void {

@@ -1,0 +1,56 @@
+.lane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--lane);
+  border-left: 1px dashed var(--line-strong);
+  pointer-events: none;
+}
+
+.slot,
+.input {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  width: calc(100% - 2px);
+  pointer-events: auto;
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.slot {
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: transparent;
+  color: var(--text-1);
+  text-align: left;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.slot:hover { background: rgba(255, 255, 255, 0.07); }
+
+.tracked { color: var(--text-1); opacity: 0.6; font-style: italic; }
+
+.empty { color: transparent; text-align: center; }
+.empty:hover,
+.empty:focus-visible { color: var(--text-1); }
+
+.input {
+  z-index: 2;
+  padding: 0 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-block);
+  background: var(--bg-raised);
+  color: var(--text-1);
+}
+
+/* While a task is being placed, a click on the log places it like anywhere else in the day. */
+.placing button { pointer-events: none; }

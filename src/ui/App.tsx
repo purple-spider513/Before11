@@ -13,6 +13,7 @@ import { Header } from './header/Header.tsx'
 import { useKeys } from './keys.ts'
 import { MonthView } from './month/MonthView.tsx'
 import { quick } from './motion.ts'
+import { useLogReminder } from './useLogReminder.ts'
 import { Tooltip } from './parts/Tooltip.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
 import styles from './App.module.css'
@@ -31,6 +32,7 @@ export function App() {
 
 function Planner() {
   useKeys()
+  useLogReminder()
   const month = useStore((s) => s.view === 'month')
   const popover = useStore((s) => s.popover)
   const armed = useStore((s) => s.armed !== null)

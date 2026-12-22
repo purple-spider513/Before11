@@ -9,8 +9,9 @@ import {
   type WorkItem,
   type WorkKind,
 } from '../model/types.ts'
+import type { TimeEntry } from '../model/timeLog.ts'
 
-export type Table = 'courses' | 'work_items' | 'sessions' | 'profiles'
+export type Table = 'courses' | 'work_items' | 'sessions' | 'time_entries' | 'profiles'
 
 export function courseToDb(course: Course, userId: string): Record<string, unknown> {
   return {
@@ -125,5 +126,32 @@ export function profileFromDb(row: Record<string, unknown>): Profile {
   return {
     tz: String(row.tz),
     createdAt: Number(row.created_at),
+  }
+}
+
+export function timeEntryToDb(entry: TimeEntry, userId: string): Record<string, unknown> {
+  return {
+    id: entry.id,
+    user_id: userId,
+    date: entry.date,
+    start_min: entry.start,
+    text: entry.text,
+    source: entry.source,
+    created_at: entry.createdAt,
+    updated_at: entry.updatedAt,
+    updated_by: entry.updatedBy,
+  }
+}
+
+export function timeEntryFromDb(row: Record<string, unknown>): TimeEntry {
+  return {
+    id: String(row.id),
+    date: String(row.date),
+    start: Number(row.start_min),
+    text: String(row.text),
+    source: row.source === 'tracked' ? 'tracked' : 'typed',
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at),
+    updatedBy: String(row.updated_by),
   }
 }
