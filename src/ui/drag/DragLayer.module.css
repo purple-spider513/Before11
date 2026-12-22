@@ -64,3 +64,18 @@
 
   .name { min-width: 30%; }
 }
+
+/* A ruler down the left edge, one mark every 5 minutes, while the drag snaps that finely. */
+.ticks {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  bottom: 0;
+  width: 5px;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 4.33px, currentColor 4.33px, currentColor 5.333px);
+  opacity: 0;
+  transform: translateX(-5px);
+  transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+}
+
+.fine { opacity: 0.6; transform: none; }
