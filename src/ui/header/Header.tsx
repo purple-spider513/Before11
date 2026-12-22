@@ -4,6 +4,7 @@ import { headerLabel, stepWord } from '../../model/range.ts'
 import type { View } from '../../model/types.ts'
 import { goToday, setView, stepRange, toggleList } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
+import { WindowControls, dragClass } from '../desktop/WindowControls.tsx'
 import { leave, quick } from '../motion.ts'
 import { IconButton } from '../parts/IconButton.tsx'
 import { Segmented } from '../parts/Segmented.tsx'
@@ -29,7 +30,7 @@ export function Header() {
   const word = stepWord(view)
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${dragClass()}`}>
       <div className={styles.toggle}>
         <IconButton icon="sidebar" label={collapsed ? 'Show list' : 'Hide list'} shortcut="L" aria-expanded={!collapsed} onClick={toggleList} />
         {collapsed ? <LeftBadge /> : null}
@@ -73,6 +74,7 @@ export function Header() {
       <div className={styles.views}>
         <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
       </div>
+      <WindowControls />
     </header>
   )
 }

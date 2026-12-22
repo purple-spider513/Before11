@@ -54,6 +54,8 @@ function createWindow() {
     title: 'Before11',
     icon: path.join(here, 'build', 'icon.png'),
     backgroundColor: '#0F0F12',
+    // The app's own header is the title bar, with the window buttons in it.
+    frame: false,
     autoHideMenuBar: true,
     show: false,
     webPreferences: { preload: path.join(here, 'preload.cjs') },
@@ -68,6 +70,9 @@ function createWindow() {
     }
   })
   win.on('closed', () => (win = null))
+  const reportMaximized = () => win.webContents.send('window:maximized', win.isMaximized())
+  win.on('maximize', reportMaximized)
+  win.on('unmaximize', reportMaximized)
 
   // The window only ever shows the app; links open in the normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -94,6 +99,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(async () => {
     protocol.handle('app', serve)
+    ipcMain.on('window:minimize', () => win?.minimize())
+    ipcMain.on('window:toggle-maximize', () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
+    ipcMain.on('window:close', () => win?.close())
+    ipcMain.handle('window:is-maximized', () => win?.isMaximized() ?? false)
     // Automatic time tracking is optional: the app runs the same without tracker/.
     const tracker = path.join(here, 'tracker', 'ipc.mjs')
     if (existsSync(tracker)) (await import(pathToFileURL(tracker).href)).registerTracker(ipcMain)

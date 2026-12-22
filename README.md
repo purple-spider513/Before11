@@ -18,6 +18,8 @@ To get it, open the latest **Desktop app** run under the repository's Actions ta
 sudo dnf install ./Before11-*.rpm
 ```
 
+The window has no separate title bar: the app's header holds the minimize, maximize and close buttons, and dragging it moves the window.
+
 The app holds its own copy of the web app, so install the newer file to get new changes. The website updates by itself.
 
 To build it yourself (needs `rpm-build` for the `.rpm`):
