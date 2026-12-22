@@ -9,14 +9,11 @@ import { courseById, type DateStr, type View } from '../../model/types.ts'
 import { useStore } from '../../store/store.ts'
 import { pressEmpty } from '../drag/controller.ts'
 import { useDrag, type DragState, type Slot } from '../drag/dragStore.ts'
-import { useFeel } from '../drag/feel.ts'
 import { Block } from './Block.tsx'
 import { LogLane } from './LogLane.tsx'
 import { TrackStrip } from './TrackStrip.tsx'
 import { blockBox, blockHeight, blockWidth, minuteToPx } from './geometry.ts'
 import styles from './DayColumn.module.css'
-
-const SLOT = ' slot'
 
 /** The part of the landing spot that falls on this day. It can run past midnight into the next. */
 function slotOn(slot: Slot | null, date: DateStr): Slot | null {
@@ -27,7 +24,7 @@ function slotOn(slot: Slot | null, date: DateStr): Slot | null {
 function slotSegment(slot: Slot, date: DateStr): Segment {
   const first = slot.date === date
   return {
-    sessionId: SLOT,
+    sessionId: '',
     instanceDate: date,
     top: first ? slot.start : 0,
     bottom: first ? Math.min(slot.end, 1440) : slot.end - 1440,
@@ -55,16 +52,11 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
   const slot = useDrag((s) => slotOn(s.slot, date))
   const hiddenId = useDrag((s) => (segments.some((segment) => segment.sessionId === s.hiddenId) ? s.hiddenId : null))
   const hiddenDate = useDrag((s) => s.hiddenDate)
-  const lifted = useDrag((s) => s.kind !== null)
-  const calm = useFeel((s) => s.feel.calm)
 
   const hidden = segments.filter((segment) => isHidden({ hiddenId, hiddenDate }, segment))
-  // Unless they keep still, while a block is in the air its neighbors close the gap it left and open one where it would land.
-  const present = lifted ? segments.filter((segment) => !hidden.includes(segment)) : segments
-  const resting = layoutDay(segments)
-  const layout = calm ? resting : slot || (lifted && hidden.length) ? layoutDay(slot ? [...present, slotSegment(slot, date)] : present) : resting
-  const more = new Map(layout.overflow.map((pair) => [pair.anchorId, pair.hiddenIds.filter((id) => id !== SLOT)]))
-  const slotLayout = slot ? layout.byId[SLOT] : undefined
+  // Other blocks keep still while one is in the air, and make room once it lands.
+  const layout = layoutDay(segments)
+  const more = new Map(layout.overflow.map((pair) => [pair.anchorId, pair.hiddenIds]))
 
   return (
     <div
@@ -81,7 +73,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
         {segments.map((segment) => {
           const session = sessions[segment.sessionId]
           const isLifted = hidden.includes(segment)
-          const place = (isLifted ? resting : layout).byId[segment.sessionId]
+          const place = layout.byId[segment.sessionId]
           if (!session || !place) return null
           const selected = selectedId === segment.sessionId
           if (place.hidden && !selected && !isLifted) return null
@@ -111,26 +103,37 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
       </AnimatePresence>
       {logged ? <LogLane date={date} /> : null}
       <TrackStrip date={date} />
-      {slot ? <SlotView date={date} slot={slot} segment={slotSegment(slot, date)} col={slotLayout?.hidden ? 0 : (slotLayout?.col ?? 0)} cols={slotLayout?.hidden ? 1 : (slotLayout?.cols ?? 1)} /> : null}
+      {slot ? <Ruler segment={slotSegment(slot, date)} /> : null}
+      {slot ? <SlotView date={date} slot={slot} segment={slotSegment(slot, date)} /> : null}
       {isToday ? <NowLine /> : null}
     </div>
   )
 })
 
-/** The landing spot: an outline in the block's color. */
-function SlotView({ date, slot, segment, col, cols }: { date: DateStr; slot: Slot; segment: Segment; col: 0 | 1; cols: 1 | 2 }) {
+/** The landing spot. The floating copy covers it, so it only shows when placing with a click, where there is no copy. */
+function SlotView({ date, slot, segment }: { date: DateStr; slot: Slot; segment: Segment }) {
   const height = blockHeight(segment.top, segment.bottom)
-  const outlined = useFeel((s) => s.feel.follow === 'pointer')
-  // The floating copy shows the time, except when placing with a click, where there is no copy.
-  const labelled = useDrag((s) => s.kind === null)
+  const placing = useDrag((s) => s.kind === null)
   return (
     <div
-      className={outlined || labelled ? styles.slot : `${styles.slot} ${styles.unseen}`}
+      className={placing ? styles.slot : `${styles.slot} ${styles.unseen}`}
       data-slot={date}
-      style={{ ...blockBox(col, cols), top: minuteToPx(segment.top), height, '--c': slot.fill } as React.CSSProperties}
+      style={{ ...blockBox(0, 1), top: minuteToPx(segment.top), height, '--c': slot.fill } as React.CSSProperties}
     >
-      {labelled && height >= 18 ? <span className="nums">{formatRange(slot.start, slot.end)}</span> : null}
+      {placing && height >= 18 ? <span className="nums">{formatRange(slot.start, slot.end)}</span> : null}
     </div>
+  )
+}
+
+/** Lines every 5 minutes around the held block. They fade in while the pointer rests, then mark the finer steps. */
+function Ruler({ segment }: { segment: Segment }) {
+  const phase = useDrag((s) => (s.fine ? styles.rulerOn : s.hint ? styles.rulerSoon : ''))
+  return (
+    <div
+      className={`${styles.ruler} ${phase}`}
+      style={{ '--from': `${minuteToPx(segment.top)}px`, '--to': `${minuteToPx(segment.bottom)}px` } as React.CSSProperties}
+      aria-hidden="true"
+    />
   )
 }
 

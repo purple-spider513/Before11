@@ -24,7 +24,6 @@ import { wasDismiss } from '../dismiss.ts'
 import { hideTooltip, quietTooltip } from '../parts/Tooltip.tsx'
 import { edgeSpeed } from './autoscroll.ts'
 import { IDLE, useDrag, type DragKind, type Look, type Slot } from './dragStore.ts'
-import { useFeel } from './feel.ts'
 import { ghost, type Box } from './ghost.ts'
 
 export interface PressEvent {
@@ -68,6 +67,9 @@ interface Drag {
   across: number
   start: number
   end: number
+  /** The edge that follows the pointer: exactly where it is held, and the stop it is on. */
+  raw: number
+  stop: number
   /** Start and end when it was picked up. */
   from: { start: number; end: number } | null
   /** The day the session starts on, as shown where it was pressed. */
@@ -79,7 +81,13 @@ const DRAG_DISTANCE = 4
 /** Drags snap to this many minutes, and to the finer step once the pointer has rested. */
 const STEP = 15
 const FINE_STEP = 5
-const REST_MS = 2000
+/** The 5-minute lines start to show after `HINT_MS` of rest, and take over at `REST_MS`. */
+const HINT_MS = 180
+const REST_MS = 750
+/** Fine steps are only 5 pixels apart, so the block moves slower than the hand to make each easy to hit. */
+const GEAR = 0.42
+/** Moving the hand this far up or down means going somewhere else, which brings back the bigger steps. */
+const LEAVE_DISTANCE = 84
 /** A hand is never perfectly still. */
 const REST_DISTANCE = 4
 const MONTH_DWELL_MS = 450
@@ -93,6 +101,8 @@ let raf = 0
 let last = 0
 let step = STEP
 let rest = { x: 0, y: 0, since: 0 }
+/** Where the hand was when the fine steps took over, and how far that was from the stop the block was on. */
+let gear = { y: 0, shift: 0 }
 let dwellDate: DateStr | null = null
 let dwellTimer: number | undefined
 
@@ -102,22 +112,19 @@ function minuteAt(host: GridHost, clientY: number): number {
   return minuteFromPointer(clientY, host.scroller.getBoundingClientRect().top, host.scroller.scrollTop)
 }
 
+/** The time under the hand. With fine steps on, the hand counts for less. */
+function heldMinute(host: GridHost): number {
+  return minuteAt(host, step === FINE_STEP ? gear.y + gear.shift + (y - gear.y) * GEAR : y)
+}
+
 function indexAt(host: GridHost, clientX: number): number {
   const rect = host.columns.getBoundingClientRect()
   const count = host.dates().length
   return dayIndexFromPointer(clientX, rect.left, rect.width / count, count)
 }
 
-function columnWidth(host: GridHost): number {
-  return host.columns.getBoundingClientRect().width / host.dates().length
-}
-
 function dateAt(host: GridHost, clientX: number): DateStr {
   return host.dates()[indexAt(host, clientX)]
-}
-
-function yOf(host: GridHost, minute: number): number {
-  return host.columns.getBoundingClientRect().top + minute * PX_PER_MIN
 }
 
 function zoneAt(clientX: number, clientY: number): { zone: string; date: DateStr; el: HTMLElement } | null {
@@ -263,6 +270,8 @@ function startDrag(): void {
     across,
     start: 0,
     end: 0,
+    raw: 0,
+    stop: 0,
     from: null,
     base: press.date,
     repeating: false,
@@ -329,8 +338,7 @@ function startDrag(): void {
   })
   ghost.lift(origin, press.x, press.y)
   last = performance.now()
-  step = STEP
-  rest = { x, y, since: last }
+  coarse(last)
   update()
   raf = window.requestAnimationFrame(frame)
 }
@@ -349,7 +357,7 @@ function frame(now: number): void {
       const before = host.scroller.scrollTop
       host.scroller.scrollTop += speed * seconds
       ghost.scrolled(host.scroller.scrollTop - before)
-      rest.since = now
+      coarse(now)
     }
   }
   checkRest(now)
@@ -358,40 +366,34 @@ function frame(now: number): void {
   raf = window.requestAnimationFrame(frame)
 }
 
-/** Holding still over a time switches to the finer step for the rest of the drag. */
+/** Holding still over a time brings in the finer steps, without moving the block. */
 function checkRest(now: number): void {
-  if (step === FINE_STEP) return
-  if (Math.hypot(x - rest.x, y - rest.y) > REST_DISTANCE || !useDrag.getState().slot) {
-    rest = { x, y, since: now }
+  if (!drag) return
+  const { slot, hint, fine } = useDrag.getState()
+  if (fine) {
+    if (!slot || Math.abs(y - gear.y) > LEAVE_DISTANCE) coarse(now)
+    return
+  }
+  if (!slot || Math.hypot(x - rest.x, y - rest.y) > REST_DISTANCE) {
+    coarse(now)
   } else if (now - rest.since >= REST_MS) {
     step = FINE_STEP
+    gear = { y, shift: (drag.stop - drag.raw) * PX_PER_MIN }
     useDrag.setState({ fine: true })
-  }
+  } else if (!hint && now - rest.since >= HINT_MS) useDrag.setState({ hint: true })
 }
 
-/** Where the landing spot is drawn on `date`. */
-function slotBox(date: DateStr): Box | null {
-  return layoutBox(document.querySelector<HTMLElement>(`[data-slot="${date}"]`))
+function coarse(now: number): void {
+  step = STEP
+  rest = { x, y, since: now }
+  const { hint, fine } = useDrag.getState()
+  if (hint || fine) useDrag.setState({ hint: false, fine: false })
 }
 
-/** How far a notched copy gives toward the pointer: barely near a stop, all the way halfway between two. */
-function give(raw: number, stop: number): number {
-  return clamp((raw - stop) / (step / 2), -1, 1) ** 3 * (step / 2) * PX_PER_MIN
-}
-
-/** Puts the copy on the landing spot itself. False if this drag follows the pointer instead. */
-function followSlot(date: DateStr, giveTop: number, giveBottom: number, lean: number): boolean {
-  const { follow } = useFeel.getState().feel
-  if (follow === 'pointer') return false
-  const box = slotBox(date)
-  if (!box) return true
-  if (follow === 'notch') {
-    box.left += (lean - box.left - box.width / 2) * 0.06
-    box.top += giveTop
-    box.height += giveBottom - giveTop
-  }
-  ghost.aim(box)
-  return true
+/** Where the landing spot is on `date`. The copy sits right on it, so it always shows the real result. */
+function followSlot(date: DateStr, lean = 0): void {
+  const box = layoutBox(document.querySelector<HTMLElement>(`[data-slot="${date}"]`))
+  if (box) ghost.aim({ ...box, left: box.left + lean })
 }
 
 function show(slot: Slot | null, over: { zone: 'allday' | 'month'; date: DateStr } | null = null): void {
@@ -416,27 +418,23 @@ function update(): void {
 function updateMove(): void {
   if (!press || !drag?.host) return
   const { host, span } = drag
-  // A repeating block only changes its time, so it resists leaving its column.
-  const pointerX = drag.repeating ? press.x + (x - press.x) * 0.08 : x
-  drag.start = moveStart(minuteAt(host, y), drag.grab, span, step, drag.from?.start)
+  drag.raw = heldMinute(host) - drag.grab
+  drag.start = moveStart(drag.raw, 0, span, step, drag.from?.start)
+  drag.stop = drag.start
   drag.end = drag.start + span
   const date = drag.repeating ? drag.base : dateAt(host, x)
   show({ date, start: drag.start, end: drag.end, fill: drag.look.fill })
-  const off = give(minuteAt(host, y) - drag.grab, drag.start)
-  if (followSlot(date, off, off, pointerX)) return
-  const width = slotBox(date)?.width ?? columnWidth(host) - 8
-  ghost.hold(pointerX, y)
-  ghost.shape(width, blockHeight(0, span), drag.across * width, drag.grab * PX_PER_MIN)
+  // A repeating block only changes its time, so it resists leaving its column.
+  followSlot(date, drag.repeating ? (x - press.x) * 0.08 : 0)
 }
 
 function updateDraw(): void {
   if (!press || !drag?.host) return
-  const { host } = drag
-  const rect = press.el.getBoundingClientRect()
   // Where the press was on the calendar, not the screen, so scrolling keeps it.
   const anchor = drag.grab
-  const raw = clamp(minuteAt(host, y), 0, 1440)
-  const to = snapNear(raw, step, undefined, 0, 1440)
+  drag.raw = heldMinute(drag.host)
+  const to = snapNear(drag.raw, step, undefined, 0, 1440)
+  drag.stop = to
   let start = Math.min(anchor, to)
   let end = Math.max(anchor, to)
   if (end - start < 15) {
@@ -446,18 +444,8 @@ function updateDraw(): void {
   }
   drag.start = start
   drag.end = end
-  const top = Math.min(anchor, raw)
-  const bottom = Math.max(anchor, raw, top + 15)
   show({ date: press.date, start, end, fill: drag.look.fill })
-  const up = to < anchor
-  if (followSlot(press.date, up ? give(raw, start) : 0, up ? 0 : give(raw, end), rect.left + rect.width / 2)) return
-  const spot = slotBox(press.date)
-  ghost.place({
-    left: spot?.left ?? rect.left + 2,
-    top: yOf(host, top),
-    width: spot?.width ?? rect.width - 8,
-    height: (bottom - top) * PX_PER_MIN - 1,
-  })
+  followSlot(press.date)
 }
 
 function updateResize(): void {
@@ -465,15 +453,11 @@ function updateResize(): void {
   const { host, base } = drag
   const session = useStore.getState().sessions[press.sessionId ?? '']
   if (!session || session.start == null || session.end == null) return
-  const pointer = minuteAt(host, y) - drag.grab
-  let rawTop: number
-  let rawBottom: number
+  const pointer = heldMinute(host) - drag.grab
   if (drag.kind === 'resizeTop') {
-    const max = Math.min(1435, drag.end - 15)
-    const raw = clamp(pointer, 0, max)
-    drag.start = snapNear(pointer, step, drag.from?.start, 0, max)
-    rawTop = raw
-    rawBottom = Math.min(drag.end, 1440)
+    drag.raw = pointer
+    drag.start = snapNear(pointer, step, drag.from?.start, 0, Math.min(1435, drag.end - 15))
+    drag.stop = drag.start
   } else {
     const dates = host.dates()
     const nextVisible = dates.includes(addDays(base, 1))
@@ -481,22 +465,12 @@ function updateResize(): void {
     let days = clamp(diffDays(base, dateAt(host, x)), 0, 1)
     // Drifting sideways into the next column while resizing is not a request for a day-long block.
     if (days === 1 && !press.continuation && pointer + 1440 - drag.start > 720) days = 0
-    const min = drag.start + 15
-    const raw = clamp(days * 1440 + pointer, min, cap)
-    drag.end = snapNear(raw, step, drag.from?.end, min, cap)
-    rawTop = press.continuation ? 0 : drag.start
-    rawBottom = press.continuation ? Math.max(1, raw - 1440) : Math.min(raw, 1440)
+    drag.raw = days * 1440 + pointer
+    drag.end = snapNear(drag.raw, step, drag.from?.end, drag.start + 15, cap)
+    drag.stop = drag.end
   }
-  const column = press.el.closest('[data-zone="grid"]')?.getBoundingClientRect()
   show({ date: base, start: drag.start, end: drag.end, fill: drag.look.fill })
-  const shift = press.continuation ? 1440 : 0
-  const giveTop = drag.kind === 'resizeTop' ? give(rawTop, drag.start) : 0
-  const giveBottom = drag.kind === 'resizeBottom' && drag.end - shift <= 1440 ? give(rawBottom, drag.end - shift) : 0
-  if (followSlot(press.date, giveTop, giveBottom, column ? column.left + column.width / 2 : x)) return
-  const spot = slotBox(press.date)
-  const left = spot?.left ?? drag.origin.left
-  const width = spot?.width ?? drag.origin.width
-  ghost.place({ left, top: yOf(host, rawTop), width, height: Math.max(1, (rawBottom - rawTop) * PX_PER_MIN - 1) })
+  followSlot(press.date)
 }
 
 /** Carrying a list item or an all-day chip: a pill until it is over a day, then a block. */
@@ -506,17 +480,13 @@ function updateCarry(): void {
   const host = hit?.zone === 'grid' ? hostOf(hit.el) : null
   drag.host = host
   if (hit && host) {
-    const height = blockHeight(0, drag.span)
-    const grip = Math.min(14, height / 2)
-    drag.start = moveStart(minuteAt(host, y), grip / PX_PER_MIN, drag.span, step)
+    drag.raw = heldMinute(host) - Math.min(14, blockHeight(0, drag.span) / 2) / PX_PER_MIN
+    drag.start = moveStart(drag.raw, 0, drag.span, step)
+    drag.stop = drag.start
     drag.end = drag.start + drag.span
     show({ date: hit.date, start: drag.start, end: drag.end, fill: drag.look.fill })
+    followSlot(hit.date)
     dwell(null)
-    const off = give(minuteAt(host, y) - grip / PX_PER_MIN, drag.start)
-    if (followSlot(hit.date, off, off, x)) return
-    const width = slotBox(hit.date)?.width ?? columnWidth(host) - 8
-    ghost.hold(x, y)
-    ghost.shape(width, height, clamp(drag.across, 0.1, 0.6) * width, grip)
     return
   }
   ghost.hold(x, y)
@@ -580,7 +550,7 @@ function drop(): void {
         disarm: true,
       })
     }
-    useDrag.setState((state) => ({ ...state, kind: null, slot: null, over: null, workItemId: null, hiddenId: id, fine: false }))
+    useDrag.setState((state) => ({ ...state, kind: null, slot: null, over: null, workItemId: null, hiddenId: id, hint: false, fine: false }))
   })
   const landed = id
   settle(landed, () => {
@@ -599,7 +569,7 @@ export function cancelGesture(): boolean {
   const active = drag
   release()
   if (!active) return true
-  useDrag.setState((state) => ({ ...state, kind: null, slot: null, over: null, time: '', fine: false }))
+  useDrag.setState((state) => ({ ...state, kind: null, slot: null, over: null, time: '', hint: false, fine: false }))
   if (active.kind === 'draw') {
     ghost.finishLanding()
     useDrag.setState(IDLE)

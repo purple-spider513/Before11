@@ -31,7 +31,7 @@
 }
 
 .lifted {
-  transform: scale(var(--lift, 1.02));
+  transform: scale(1.02);
   box-shadow: var(--lift-shadow);
 }
 
@@ -71,20 +71,17 @@
   }
 
   /* The time is what you are choosing, so the name gives way first. */
-  .name { flex-shrink: 100; }
+  .time { flex: none; }
 }
 
-/* A ruler down the left edge, one mark every 5 minutes, while the drag snaps that finely. */
-.ticks {
-  position: absolute;
-  top: 0;
-  left: 3px;
-  bottom: 0;
-  width: 5px;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 4.33px, currentColor 4.33px, currentColor 5.333px);
-  opacity: 0;
-  transform: translateX(-5px);
-  transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+/* Beside the time log a block is too narrow for both times, so it shows when it starts. */
+@container (max-width: 100px) {
+  .until { display: none; }
 }
 
-.fine { opacity: 0.6; transform: none; }
+/* On 5-minute steps the block comes down onto the lines, and its edge lights up. */
+.fine {
+  transform: none;
+  background: color-mix(in srgb, var(--c) 66%, var(--bg-grid));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), var(--lift-shadow);
+}

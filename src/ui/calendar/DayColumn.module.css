@@ -41,7 +41,43 @@
   pointer-events: none;
 }
 
-/* The floating copy sits on the landing spot itself, so the outline would only double it. */
+/* An hour of 5-minute lines, repeated. They sit on the same pixels blocks land on. */
+.ruler {
+  --tick: rgba(255, 255, 255, 0.13);
+  --tick-strong: rgba(255, 255, 255, 0.3);
+  position: absolute;
+  inset: 0 var(--lane, 0%) 0 0;
+  z-index: 2;
+  background: linear-gradient(
+      to bottom,
+      transparent 5px, var(--tick) 5px, var(--tick) 6px, transparent 6px,
+      transparent 11px, var(--tick) 11px, var(--tick) 12px, transparent 12px,
+      transparent 16px, var(--tick-strong) 16px, var(--tick-strong) 17px, transparent 17px,
+      transparent 21px, var(--tick) 21px, var(--tick) 22px, transparent 22px,
+      transparent 27px, var(--tick) 27px, var(--tick) 28px, transparent 28px,
+      transparent 32px, var(--tick-strong) 32px, var(--tick-strong) 33px, transparent 33px,
+      transparent 37px, var(--tick) 37px, var(--tick) 38px, transparent 38px,
+      transparent 43px, var(--tick) 43px, var(--tick) 44px, transparent 44px,
+      transparent 48px, var(--tick-strong) 48px, var(--tick-strong) 49px, transparent 49px,
+      transparent 53px, var(--tick) 53px, var(--tick) 54px, transparent 54px,
+      transparent 59px, var(--tick) 59px, var(--tick) 60px, transparent 60px
+    )
+    0 0 / 100% 64px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--from) - 56px),
+    #000 calc(var(--from) - 8px),
+    #000 calc(var(--to) + 8px),
+    transparent calc(var(--to) + 56px)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.rulerSoon { opacity: 0.45; transition: opacity 560ms linear; }
+.rulerOn { opacity: 1; }
+
 .unseen { visibility: hidden; }
 
 .now {

@@ -31,6 +31,8 @@ export interface DragState {
   look: Look | null
   /** Time label shown on the floating copy. */
   time: string
+  /** The pointer is resting, so the 5-minute lines are on their way in. */
+  hint: boolean
   /** Snapping to 5 minutes, after the pointer was held still. */
   fine: boolean
 }
@@ -44,6 +46,7 @@ export const IDLE: DragState = {
   over: null,
   look: null,
   time: '',
+  hint: false,
   fine: false,
 }
 

@@ -1,4 +1,3 @@
-import { useFeel } from './feel.ts'
 import { Spring } from './spring.ts'
 
 export interface Box {
@@ -10,7 +9,9 @@ export interface Box {
 
 /** The drop takes at least this long, so the lift and shadow are gone before the real block shows. */
 const LAND_MS = 150
-const MAX_TILT = 5
+/** How fast the copy clicks onto the next stop, and how fast it settles, per second. */
+const SNAP_RATE = 48
+const LAND_RATE = 40
 
 /**
  * The floating copy of whatever is being dragged. It is moved straight from the frame loop, outside
@@ -24,8 +25,8 @@ class Ghost {
   private w = new Spring()
   private h = new Spring()
   /** The point it is held at. While it is aimed instead, this is the corner of the screen. */
-  private holdX = new Spring()
-  private holdY = new Spring()
+  private holdX = 0
+  private holdY = 0
   private aiming = false
   private landing: { target: () => Box | null; done: () => void; since: number } | null = null
   private raf = 0
@@ -40,32 +41,22 @@ class Ghost {
   lift(box: Box, pointerX: number, pointerY: number): void {
     this.finishLanding()
     this.aiming = false
-    this.holdX.jump(pointerX)
-    this.holdY.jump(pointerY)
+    this.holdX = pointerX
+    this.holdY = pointerY
     this.x.jump(box.left - pointerX)
     this.y.jump(box.top - pointerY)
     this.w.jump(box.width)
     this.h.jump(box.height)
-    if (this.el) {
-      this.el.hidden = false
-      this.el.style.setProperty('--lift', String(useFeel.getState().feel.lift))
-    }
+    if (this.el) this.el.hidden = false
     this.paint()
   }
 
-  /** Held at the pointer, which may be a moment ahead of the copy. */
+  /** Held at the pointer, moving with it 1:1. */
   hold(pointerX: number, pointerY: number): void {
-    if (this.aiming) {
-      this.rebase(pointerX, pointerY)
-      this.aiming = false
-    }
-    if (useFeel.getState().feel.chase === null || still()) {
-      this.holdX.jump(pointerX)
-      this.holdY.jump(pointerY)
-    } else {
-      this.holdX.target = pointerX
-      this.holdY.target = pointerY
-    }
+    if (this.aiming) this.rebase(pointerX, pointerY)
+    this.aiming = false
+    this.holdX = pointerX
+    this.holdY = pointerY
   }
 
   /** Eases to a new size, keeping the pointer at `gripX`, `gripY` inside the copy. */
@@ -78,10 +69,8 @@ class Ghost {
 
   /** Heads for `box`, wherever the pointer is. */
   aim(box: Box): void {
-    if (!this.aiming) {
-      this.rebase(0, 0)
-      this.aiming = true
-    }
+    if (!this.aiming) this.rebase(0, 0)
+    this.aiming = true
     this.x.target = box.left
     this.y.target = box.top
     this.w.target = box.width
@@ -93,24 +82,9 @@ class Ghost {
     if (this.aiming) this.y.value -= distance
   }
 
-  /** Puts the copy exactly at `box`. Used for resizing, where an edge follows the pointer. */
-  place(box: Box): void {
-    this.rebase(0, 0)
-    this.aiming = true
-    this.x.jump(box.left)
-    this.y.jump(box.top)
-    this.w.jump(box.width)
-    this.h.jump(box.height)
-  }
-
   /** One frame while held. */
   frame(seconds: number): void {
-    const { rate, chase } = useFeel.getState().feel
-    this.step(seconds, rate)
-    if (!this.aiming && chase !== null) {
-      this.holdX.step(seconds, chase)
-      this.holdY.step(seconds, chase)
-    }
+    this.step(seconds, SNAP_RATE)
     this.paint()
   }
 
@@ -145,7 +119,7 @@ class Ghost {
     this.aim(box)
     const seconds = Math.min(0.05, Math.max(0, now - this.last) / 1000)
     this.last = now
-    this.step(seconds, useFeel.getState().feel.landRate)
+    this.step(seconds, LAND_RATE)
     if (now - this.landing.since >= LAND_MS && [this.x, this.y, this.w, this.h].every((spring) => spring.resting)) {
       this.finishLanding()
       return
@@ -163,18 +137,15 @@ class Ghost {
 
   /** Measures from another point without moving the copy on screen. */
   private rebase(x: number, y: number): void {
-    this.x.value += this.holdX.value - x
-    this.y.value += this.holdY.value - y
-    this.holdX.jump(x)
-    this.holdY.jump(y)
+    this.x.value += this.holdX - x
+    this.y.value += this.holdY - y
+    this.holdX = x
+    this.holdY = y
   }
 
   private paint(): void {
     if (!this.el) return
-    const { tilt } = useFeel.getState().feel
-    const turn = tilt && !this.aiming && !still() ? Math.max(-MAX_TILT, Math.min(MAX_TILT, this.holdX.velocity * tilt)) : 0
-    this.el.style.transformOrigin = `${-this.x.value}px ${-this.y.value}px`
-    this.el.style.transform = `translate3d(${this.x.value + this.holdX.value}px, ${this.y.value + this.holdY.value}px, 0)${turn ? ` rotate(${turn.toFixed(2)}deg)` : ''}`
+    this.el.style.transform = `translate3d(${this.x.value + this.holdX}px, ${this.y.value + this.holdY}px, 0)`
     this.el.style.width = `${Math.max(0, this.w.value)}px`
     this.el.style.height = `${Math.max(0, this.h.value)}px`
   }
