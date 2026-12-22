@@ -5,6 +5,7 @@ import { formatRange } from '../../model/minutes.ts'
 import { plainSwatches, swatch } from '../../model/palette.ts'
 import { courseById, type Session, type WorkItem } from '../../model/types.ts'
 import {
+  clearSelection,
   commitPlainClose,
   completeWorkItem,
   deleteSession,
@@ -40,12 +41,10 @@ export function BlockPopover({
   sessionId,
   date,
   isNew,
-  quick,
 }: {
   sessionId: string
   date: string
   isNew: boolean
-  quick: boolean
 }) {
   const live = useStore((s) => s.sessions[sessionId])
   const workItems = useStore((s) => s.workItems)
@@ -61,9 +60,7 @@ export function BlockPopover({
   function close(keep: boolean) {
     if (closed.current) return
     closed.current = true
-    const current = useStore.getState().sessions[sessionId]
-    const untouched = current && !current.workItemId && !title.trim() && current.repeat === 'none' && current.color === 'slate'
-    if (isNew && (!keep || (quick && untouched))) discardNew(sessionId)
+    if (isNew && !keep) discardNew(sessionId)
     else commitPlainClose(sessionId, before)
   }
   const closeRef = useRef(close)
@@ -112,6 +109,7 @@ export function BlockPopover({
           if (isNew && !title.trim()) patchPlain(sessionId, { title: 'Busy' })
           closed.current = true
           commitPlainClose(sessionId, before)
+          clearSelection()
         }
       }}
     >
@@ -121,7 +119,14 @@ export function BlockPopover({
           <span>{when}</span>
         </div>
         <IconButton icon="trash" label="Delete block" onClick={() => (isNew ? close(false) : deleteSession(sessionId))} />
-        <IconButton icon="close" label="Close" onClick={() => close(true)} />
+        <IconButton
+          icon="close"
+          label="Close"
+          onClick={() => {
+            close(true)
+            clearSelection()
+          }}
+        />
       </div>
       {item ? (
         <Linked
