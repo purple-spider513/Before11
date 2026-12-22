@@ -1,10 +1,13 @@
 import type { Course, Profile, Session, WorkItem } from '../model/types.ts'
 import { putModel, removeModels } from '../supabase/cache.ts'
 import { outboxHas } from '../supabase/outbox.ts'
-import type { Table } from '../supabase/rows.ts'
+import type { Table as AnyTable } from '../supabase/rows.ts'
 import { deviceId } from './device.ts'
 import { dropEntriesFor } from './undo.ts'
 import { useStore } from './store.ts'
+
+/** Time entries are applied by `timeLog.ts`. */
+type Table = Exclude<AnyTable, 'time_entries'>
 
 type Row = Course | WorkItem | Session
 

@@ -1,0 +1,64 @@
+.scroll {
+  height: 100%;
+  overflow: hidden auto;
+  padding: 0 2px 24px 12px;
+  scrollbar-gutter: stable;
+}
+
+.add { margin-bottom: 4px; }
+
+.addButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-control);
+  color: var(--text-1);
+  font-weight: 550;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.addButton:hover { background: var(--bg-control-hover); }
+.addButton:active { background: var(--bg-control-active); }
+.addButton:focus-visible { outline-offset: -2px; }
+
+.key {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.entry { overflow: hidden; }
+
+.group {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 8px 5px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.group span { font-weight: 400; color: var(--text-3); }
+.overdue { color: var(--overdue); }
+
+.empty { padding: 16px 8px; color: var(--text-2); }
+
+.loading {
+  display: grid;
+  gap: 26px;
+  padding: 28px 8px;
+}
+
+.loading div {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--bg-control);
+}

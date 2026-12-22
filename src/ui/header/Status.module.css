@@ -1,0 +1,27 @@
+.pill {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 420px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--bg-control);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.pill span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placing {
+  padding-right: 2px;
+  background: var(--accent-soft);
+  color: var(--text-1);
+}
+
+.placing button { width: 28px; height: 28px; border-radius: 14px; }

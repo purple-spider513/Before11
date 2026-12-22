@@ -1,20 +1,42 @@
+.page {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 8px;
+  gap: 10px;
+  width: 296px;
+  margin-bottom: 8vh;
 }
 
-.title {
-  margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
+.name {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 680;
+  letter-spacing: -0.03em;
 }
 
-.note {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-2);
+/* The calendar's own 11 PM line. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--deadline);
+  font-size: 11px;
+  font-weight: 650;
 }
+
+.line::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed rgba(242, 181, 68, 0.55);
+}
+
+.form :global(.field),
+.form :global(.btn) { height: 40px; }
+
+.problem { color: var(--overdue); }

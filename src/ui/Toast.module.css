@@ -1,58 +1,43 @@
 .place {
   position: fixed;
-  bottom: 16px;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 18px;
   z-index: 60;
-  max-width: 480px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .toast {
-  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   max-width: 480px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--radius-float);
+  height: 42px;
+  padding: 0 6px 0 16px;
+  border-radius: 12px;
   background: var(--bg-toast);
   border: 1px solid var(--line-strong);
   box-shadow: var(--float-shadow);
-  color: var(--text-1);
-  font-size: 13px;
-  line-height: 18px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  pointer-events: auto;
 }
 
-.text {
+.toast span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.undo {
-  height: 28px;
-  padding: 0 8px;
+.toast button {
+  height: 30px;
+  padding: 0 12px;
   border: 0;
-  background: transparent;
+  border-radius: 8px;
+  background: none;
   color: var(--accent);
-  font-size: 13px;
-  line-height: 18px;
   font-weight: 600;
+  transition: background-color var(--dur) var(--ease);
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-:global(html[data-motion='on']) .in {
-  animation-name: rise;
-  animation-duration: 160ms;
-  animation-timing-function: var(--ease-enter);
-  animation-fill-mode: both;
-}
+.toast button:hover { background: var(--accent-soft); }

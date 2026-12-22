@@ -1,0 +1,11 @@
+.pop {
+  outline: none;
+  position: fixed;
+  z-index: 50;
+  max-height: calc(100vh - 62px);
+  overflow: hidden auto;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-float);
+  box-shadow: var(--float-shadow);
+}

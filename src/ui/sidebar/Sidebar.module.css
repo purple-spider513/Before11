@@ -1,0 +1,33 @@
+.side {
+  position: relative;
+  flex: none;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-list);
+}
+
+/* Fixed width and held to the right edge, so the list slides away whole instead of squashing. */
+.inner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--list-w);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line-strong);
+}
+
+.tabs { padding: 10px 12px 8px; }
+
+.panels {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+}

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { nowMinute, todayStr } from '../model/dates.ts'
+import type { TimeEntry } from '../model/timeLog.ts'
 import type { Course, DateStr, Profile, Session, View, WorkItem } from '../model/types.ts'
-import { loadListCollapsed, loadView } from './device.ts'
+import { loadListCollapsed, loadLogOpen, loadLogRemind, loadView } from './device.ts'
 
 export interface AuthUser {
   id: string
@@ -12,6 +13,7 @@ export interface State {
   courses: Record<string, Course>
   workItems: Record<string, WorkItem>
   sessions: Record<string, Session>
+  timeEntries: Record<string, TimeEntry>
   profile: Profile | null
   loaded: { courses: boolean; workItems: boolean; sessions: boolean }
   pendingDeletes: Set<string>
@@ -20,15 +22,17 @@ export interface State {
   view: View
   anchor: DateStr
   listCollapsed: boolean
+  logOpen: boolean
+  logRemind: boolean
   selection: { kind: 'session'; sessionId: string; date: DateStr } | null
-  armed: { kind: 'workItem'; workItemId: string } | { kind: 'chip'; sessionId: string } | null
-  firstClick: { date: DateStr; minute: number } | null
+  /** A list item picked up with its Plan button, waiting for a click on the calendar. */
+  armed: { workItemId: string } | null
   editingWorkItemId: string | null
   addOpen: boolean
-  coursesOpen: boolean
+  panel: 'tasks' | 'courses'
   popover:
-    | { kind: 'plain'; sessionId: string; date: DateStr; isNew: boolean }
-    | { kind: 'overflow'; date: DateStr; ids: string[] }
+    | { kind: 'block'; sessionId: string; date: DateStr; isNew: boolean }
+    | { kind: 'overflow'; date: DateStr; ids: string[]; besideId: string }
     | null
   monthOverlayDate: DateStr | null
   toast: { id: number; text: string } | null
@@ -43,6 +47,7 @@ export const useStore = create<State>(() => ({
   courses: {},
   workItems: {},
   sessions: {},
+  timeEntries: {},
   profile: null,
   loaded: { courses: false, workItems: false, sessions: false },
   pendingDeletes: new Set<string>(),
@@ -51,12 +56,13 @@ export const useStore = create<State>(() => ({
   view: loadView(),
   anchor: today,
   listCollapsed: loadListCollapsed(),
+  logOpen: loadLogOpen(),
+  logRemind: loadLogRemind(),
   selection: null,
   armed: null,
-  firstClick: null,
   editingWorkItemId: null,
   addOpen: false,
-  coursesOpen: false,
+  panel: 'tasks',
   popover: null,
   monthOverlayDate: null,
   toast: null,

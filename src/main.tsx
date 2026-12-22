@@ -2,8 +2,6 @@ import { StrictMode, Suspense, lazy, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans/index.css'
 import './styles/global.css'
-import { installExitWatcher } from './ui/depart.ts'
-import { startMotion } from './ui/motion.ts'
 import { bootStore } from './store/boot.ts'
 import { startClock } from './store/clock.ts'
 import { useStore } from './store/store.ts'
@@ -15,8 +13,6 @@ import { isDemo, seedDemo } from './dev/demo.ts'
 // The probe is a connection test page, so it loads only when opened.
 const Probe = lazy(() => import('./probe/Probe.tsx').then((m) => ({ default: m.Probe })))
 
-startMotion()
-installExitWatcher()
 bootStore()
 startClock()
 

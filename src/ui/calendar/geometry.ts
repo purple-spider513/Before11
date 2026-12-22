@@ -1,0 +1,48 @@
+export const PX_PER_MIN = 64 / 60
+
+export function minuteToPx(minute: number): number {
+  return Math.round(minute * PX_PER_MIN)
+}
+
+export function blockHeight(top: number, bottom: number): number {
+  return Math.max(1, minuteToPx(bottom) - minuteToPx(top) - 1)
+}
+
+/** Left and width as CSS lengths, so a column can change width without laying its blocks out again. */
+export function blockBox(col: 0 | 1, cols: 1 | 2): { left: string; width: string } {
+  // `--lane` is the share of the column the time log takes, set by the day column that has one.
+  if (cols === 1) return { left: '2px', width: 'calc(100% - var(--lane, 0%) - 8px)' }
+  return {
+    left: col === 0 ? '2px' : 'calc(50% - var(--lane, 0%) / 2 - 1px)',
+    width: 'calc(50% - var(--lane, 0%) / 2 - 5px)',
+  }
+}
+
+/** The same width in pixels, for deciding which label lines fit. */
+export function blockWidth(colW: number, cols: 1 | 2): number {
+  return Math.max(0, cols === 1 ? colW - 8 : colW / 2 - 5)
+}
+
+export function minuteFromPointer(clientY: number, scrollerTop: number, scrollTop: number): number {
+  return (clientY - scrollerTop + scrollTop) / PX_PER_MIN
+}
+
+export function dayIndexFromPointer(clientX: number, columnsLeft: number, colW: number, count: number): number {
+  if (colW <= 0 || count <= 0) return 0
+  return Math.min(count - 1, Math.max(0, Math.floor((clientX - columnsLeft) / colW)))
+}
+
+/**
+ * Where a moved block starts, in minutes after midnight of the column under the pointer.
+ * `grab` is how far below the block's top the pointer picked it up, so the block keeps
+ * its place under the pointer. Snaps to 5 minutes and keeps the block on that day.
+ */
+export function moveStart(pointerMinute: number, grab: number, span: number): number {
+  const maxStart = Math.min(1435, 2880 - span)
+  return Math.max(0, Math.min(maxStart, Math.round((pointerMinute - grab) / 5) * 5))
+}
+
+/** The block's top in the pressed column: a continuation (the part after midnight) starts a day earlier. */
+export function segmentTop(start: number, continuation: boolean): number {
+  return continuation ? start - 1440 : start
+}
