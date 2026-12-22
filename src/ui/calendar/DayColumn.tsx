@@ -11,6 +11,7 @@ import { pressEmpty } from '../drag/controller.ts'
 import { useDrag, type DragState, type Slot } from '../drag/dragStore.ts'
 import { Block } from './Block.tsx'
 import { LogLane } from './LogLane.tsx'
+import { LogRail } from './LogRail.tsx'
 import { TrackStrip } from './TrackStrip.tsx'
 import { blockBox, blockHeight, blockWidth, minuteToPx } from './geometry.ts'
 import styles from './DayColumn.module.css'
@@ -38,16 +39,26 @@ function isHidden(drag: Pick<DragState, 'hiddenId' | 'hiddenDate'>, segment: Seg
   return drag.hiddenDate === (segment.isContinuation ? addDays(segment.instanceDate, -1) : segment.instanceDate)
 }
 
+/** From this many pixels a day shows the log as a column of its own, taking this share. */
+const WIDE_DAY = 480
+const LANE_SHARE = 0.3
+/** Extra room blocks leave for the rail, beyond the gap they already have. */
+const RAIL_ROOM = 6
+
 export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: DateStr; view: View; colW: number }) {
   const segments = useStore((s) => segmentsForDate(date, s.sessions))
   const sessions = useStore((s) => s.sessions)
   const workItems = useStore((s) => s.workItems)
   const courses = useStore((s) => s.courses)
   const isToday = useStore((s) => s.today === date)
-  // Days that haven't started have nothing to log. A week's columns are narrow, so there only today gets the log.
-  const logged = useStore((s) => s.logOpen && (view === 'week' ? date === s.today : date <= s.today))
-  const lane = view === 'week' ? 0.5 : 0.4
-  const planW = logged ? colW * (1 - lane) : colW
+  // A wide day has room for the log beside the plan. Elsewhere it is a thin rail, and every day leaves
+  // the same room for it, so blocks are as wide today as on any other day.
+  const log = useStore((s) => s.logOpen)
+  // Days that haven't started have nothing to log.
+  const logged = useStore((s) => s.logOpen && date <= s.today)
+  const wide = colW >= WIDE_DAY
+  const lane = !log ? null : !wide ? `${RAIL_ROOM}px` : logged ? `${LANE_SHARE * 100}%` : null
+  const planW = !log ? colW : !wide ? colW - RAIL_ROOM : logged ? colW * (1 - LANE_SHARE) : colW
   const selectedId = useStore((s) => (s.selection?.date === date ? s.selection.sessionId : null))
   const slot = useDrag((s) => slotOn(s.slot, date))
   const hiddenId = useDrag((s) => (segments.some((segment) => segment.sessionId === s.hiddenId) ? s.hiddenId : null))
@@ -63,7 +74,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
       className={isToday ? `${styles.col} ${styles.today}` : styles.col}
       data-zone="grid"
       data-date={date}
-      style={logged ? ({ '--lane': `${lane * 100}%` } as React.CSSProperties) : undefined}
+      style={lane ? ({ '--lane': lane } as React.CSSProperties) : undefined}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) pressEmpty(e, date)
       }}
@@ -101,8 +112,9 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
           )
         })}
       </AnimatePresence>
-      {logged ? <LogLane date={date} /> : null}
-      <TrackStrip date={date} />
+      {logged && wide ? <LogLane date={date} /> : null}
+      {logged && wide ? <TrackStrip date={date} /> : null}
+      {logged && !wide ? <LogRail date={date} /> : null}
       {slot ? <Ruler segment={slotSegment(slot, date)} /> : null}
       {slot ? <SlotView date={date} slot={slot} segment={slotSegment(slot, date)} /> : null}
       {isToday ? <NowLine /> : null}

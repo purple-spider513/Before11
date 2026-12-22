@@ -67,10 +67,20 @@ export function TrackStrip({ date }: { date: DateStr }) {
 }
 
 /** What was used in one half hour, each with its own green or red switch. */
-function Used({ date, start, spans }: { date: DateStr; start: number; spans: readonly TrackedSpan[] }) {
+export function Used({
+  date,
+  start,
+  spans,
+  timed = true,
+}: {
+  date: DateStr
+  start: number
+  spans: readonly TrackedSpan[]
+  timed?: boolean
+}) {
   return (
-    <div className={styles.used}>
-      <p className={`${styles.when} nums`}>{formatRange(start, start + SLOT_MINUTES)}</p>
+    <div className={timed ? styles.used : `${styles.used} ${styles.below}`}>
+      {timed ? <p className={`${styles.when} nums`}>{formatRange(start, start + SLOT_MINUTES)}</p> : null}
       {usedIn(spans, start).map((item) => (
         <div key={item.id} className={styles.row}>
           <span className={styles.label} title={item.label}>

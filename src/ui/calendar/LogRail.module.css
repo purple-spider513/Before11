@@ -1,0 +1,79 @@
+/* `--lane` on the day keeps this much clear at the right of the blocks, on top of their usual gap. */
+.rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 12px;
+  pointer-events: none;
+}
+
+.track,
+.span {
+  position: absolute;
+  left: 2px;
+  width: 4px;
+}
+
+/* How far the day has got, so there is something to aim for before anything is written. */
+.track { top: 0; background: rgba(255, 255, 255, 0.07); }
+
+.good { background: #3fbf6f; }
+.bad { background: #e5534b; }
+.unmarked { background: #6b6b76; }
+
+.slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* A slightly wider target than it looks. */
+.slot::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -3px;
+}
+
+/* A dot beside the line means something is written there. On hover it grows to cover its half hour. */
+.slot::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  right: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-1);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease), top var(--dur) var(--ease), height var(--dur) var(--ease);
+}
+
+.written::after { opacity: 0.8; }
+
+.slot:hover::after,
+.slot:focus-visible::after,
+.open::after { top: 2px; height: calc(100% - 4px); opacity: 0.85; }
+
+.open::after,
+.slot:focus-visible::after { background: var(--accent); opacity: 1; }
+.slot:focus-visible { outline: none; }
+
+/* While a task is being placed, a click here places it like anywhere else in the day. */
+.placing .slot { pointer-events: none; }
+
+.head {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 0 14px;
+}
+
+.head strong { flex: 1; font-size: 14px; font-weight: 600; }
+
+.entry { padding: 8px 14px 12px; }

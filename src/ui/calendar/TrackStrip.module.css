@@ -37,6 +37,9 @@
   font-size: 13px;
 }
 
+/* Under the box for writing, in line with it. */
+.below { padding: 0 14px 12px; }
+
 .when {
   margin: 0 0 6px;
   color: var(--text-2);
