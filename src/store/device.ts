@@ -3,6 +3,8 @@ import type { View } from '../model/types.ts'
 const DEVICE = 'b11.deviceId'
 const VIEW = 'b11.view'
 const COLLAPSED = 'b11.listCollapsed'
+const LOG_OPEN = 'b11.logOpen'
+const LOG_REMIND = 'b11.logRemind'
 const LAST_COURSE = 'b11.lastCourseId'
 
 const VIEWS: readonly View[] = ['day', '3day', 'week', 'month']
@@ -61,6 +63,22 @@ export function loadLastCourseId(): string | null {
 
 export function saveLastCourseId(id: string): void {
   set(LAST_COURSE, id)
+}
+
+export function loadLogOpen(): boolean {
+  return get(LOG_OPEN) !== '0'
+}
+
+export function saveLogOpen(open: boolean): void {
+  set(LOG_OPEN, open ? '1' : '0')
+}
+
+export function loadLogRemind(): boolean {
+  return get(LOG_REMIND) === '1'
+}
+
+export function saveLogRemind(on: boolean): void {
+  set(LOG_REMIND, on ? '1' : '0')
 }
 
 export function deviceTz(): string {

@@ -10,8 +10,12 @@ export function blockHeight(top: number, bottom: number): number {
 
 /** Left and width as CSS lengths, so a column can change width without laying its blocks out again. */
 export function blockBox(col: 0 | 1, cols: 1 | 2): { left: string; width: string } {
-  if (cols === 1) return { left: '2px', width: 'calc(100% - 8px)' }
-  return { left: col === 0 ? '2px' : 'calc(50% - 1px)', width: 'calc(50% - 5px)' }
+  // `--lane` is the share of the column the time log takes, set by the day column that has one.
+  if (cols === 1) return { left: '2px', width: 'calc(100% - var(--lane, 0%) - 8px)' }
+  return {
+    left: col === 0 ? '2px' : 'calc(50% - var(--lane, 0%) / 2 - 1px)',
+    width: 'calc(50% - var(--lane, 0%) / 2 - 5px)',
+  }
 }
 
 /** The same width in pixels, for deciding which label lines fit. */

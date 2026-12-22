@@ -9,6 +9,7 @@ import { IconButton } from '../parts/IconButton.tsx'
 import { Segmented } from '../parts/Segmented.tsx'
 import { useDirection } from '../parts/useDirection.ts'
 import { Countdown } from './Countdown.tsx'
+import { LogMenu } from './LogMenu.tsx'
 import { Status } from './Status.tsx'
 import styles from './Header.module.css'
 
@@ -68,6 +69,7 @@ export function Header() {
       <div className={styles.spacer} />
       <Status />
       <Countdown />
+      <LogMenu />
       <div className={styles.views}>
         <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
       </div>

@@ -4,6 +4,10 @@ A personal planner for getting everything done before 11 PM. Jot down homework, 
 
 It runs in the browser at **https://purple-spider513.github.io/Before11/**, so it works on the home computer and the school Chromebook, and the two stay in sync.
 
+The calendar also has a time log: beside today's plan (and past days in the Day and 3-day views), click a half hour and write what you actually did. Nothing has to be filled in. The clock button in the header hides the log or turns on a reminder every 30 minutes, which is off by default and only works while the app is open.
+
+The log syncs through its own table. On an existing project, run `supabase/time_entries.sql` once in the Supabase SQL editor; until then entries stay on the computer they were typed on.
+
 ## Run it locally
 
 ```bash
@@ -25,7 +29,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which tests, builds, and 
 ## How it works
 
 - **React 19 + Vite + zustand.** State lives in `src/store/`, and the pure planning logic (dates, list grouping, overlap layout, the 11 PM countdown) is in `src/model/`.
-- **Supabase** stores the data (`courses`, `work_items`, `sessions`, `profiles`) for one signed-in account. Row-level security limits every table to its owner. The schema is in `supabase/schema.sql`.
+- **Supabase** stores the data (`courses`, `work_items`, `sessions`, `time_entries`, `profiles`) for one signed-in account. Row-level security limits every table to its owner. The schema is in `supabase/schema.sql`.
 - **Offline first.** Every change is applied on screen immediately, cached in `localStorage`, and queued in an outbox (`src/supabase/outbox.ts`) that syncs in the background. If the server rejects one change, the rest still sync, and the header shows "Not syncing" with the error code.
 - **Live updates** come through Supabase Realtime. If Realtime can't connect, the app falls back to refetching every 10 seconds.
 - **`#probe`** (e.g. `/Before11/#probe`) is a small connection test page for checking sign-in, writes, and Realtime on a new network.
@@ -35,6 +39,6 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which tests, builds, and 
 1. Create a Supabase project and paste its Project URL and publishable (anon) key into `src/config/supabase-config.ts`. These are public; never put a `service_role` or secret key there.
 2. Under Authentication, keep Email sign-in on, add the one user, then turn off new sign-ups.
 3. Add the Site URL `https://purple-spider513.github.io/Before11/` and the redirect URL `http://127.0.0.1:5199/before11/`.
-4. Run `supabase/schema.sql` in the SQL editor.
+4. Run `supabase/schema.sql`, then `supabase/time_entries.sql`, in the SQL editor.
 
 Free Supabase projects pause after about a week of inactivity. If the app suddenly can't reach the server, open the project in the dashboard and click Restore.

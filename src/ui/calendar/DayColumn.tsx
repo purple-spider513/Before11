@@ -10,6 +10,7 @@ import { useStore } from '../../store/store.ts'
 import { pressEmpty } from '../drag/controller.ts'
 import { useDrag, type DragState, type Slot } from '../drag/dragStore.ts'
 import { Block } from './Block.tsx'
+import { LogLane } from './LogLane.tsx'
 import { blockBox, blockHeight, blockWidth, minuteToPx } from './geometry.ts'
 import styles from './DayColumn.module.css'
 
@@ -44,6 +45,10 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
   const workItems = useStore((s) => s.workItems)
   const courses = useStore((s) => s.courses)
   const isToday = useStore((s) => s.today === date)
+  // Days that haven't started have nothing to log. A week's columns are narrow, so there only today gets the log.
+  const logged = useStore((s) => s.logOpen && (view === 'week' ? date === s.today : date <= s.today))
+  const lane = view === 'week' ? 0.5 : 0.4
+  const planW = logged ? colW * (1 - lane) : colW
   const selectedId = useStore((s) => (s.selection?.date === date ? s.selection.sessionId : null))
   const slot = useDrag((s) => slotOn(s.slot, date))
   const hiddenId = useDrag((s) => (segments.some((segment) => segment.sessionId === s.hiddenId) ? s.hiddenId : null))
@@ -63,6 +68,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
       className={isToday ? `${styles.col} ${styles.today}` : styles.col}
       data-zone="grid"
       data-date={date}
+      style={logged ? ({ '--lane': `${lane * 100}%` } as React.CSSProperties) : undefined}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) pressEmpty(e, date)
       }}
@@ -90,7 +96,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
               continuation={segment.isContinuation}
               col={place.hidden ? 0 : place.col}
               cols={cols}
-              width={blockWidth(colW, cols)}
+              width={blockWidth(planW, cols)}
               view={view}
               selected={selected}
               raised={place.hidden}
@@ -100,6 +106,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
           )
         })}
       </AnimatePresence>
+      {logged ? <LogLane date={date} /> : null}
       {slot ? <SlotView slot={slot} segment={slotSegment(slot, date)} col={slotLayout?.hidden ? 0 : (slotLayout?.col ?? 0)} cols={slotLayout?.hidden ? 1 : (slotLayout?.cols ?? 1)} /> : null}
       {isToday ? <NowLine /> : null}
     </div>

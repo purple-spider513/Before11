@@ -9,6 +9,7 @@ export function bootStore(): void {
     courses: snap.courses,
     workItems: snap.workItems,
     sessions: snap.sessions,
+    timeEntries: snap.timeEntries,
     profile: snap.profile,
     loaded: filled
       ? { courses: true, workItems: true, sessions: true }
