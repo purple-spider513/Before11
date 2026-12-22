@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { OWNER_EMAIL } from '../config/supabase-config.ts'
 import { signIn } from '../supabase/auth.ts'
 import { configMissing } from '../supabase/client.ts'
+import { TitleStrip } from './desktop/WindowControls.tsx'
 import { Collapse } from './parts/Collapse.tsx'
 import styles from './SignIn.module.css'
 
@@ -35,6 +36,7 @@ export function SignIn() {
 
   return (
     <main className={styles.page}>
+      <TitleStrip />
       <form className={styles.form} onSubmit={onSubmit}>
         <h1 className={styles.name}>Before11</h1>
         <div className={styles.line} aria-hidden="true">

@@ -25,6 +25,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # The desktop app installs itself a package source that points at /rpm/ on this site.
+      - name: Add the Fedora package source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh release list --limit 1 --json tagName --jq length)" != "0" ]; then
+            gh release download --pattern '*.rpm' --dir dist/rpm
+            sudo apt-get update && sudo apt-get install -y createrepo-c
+            createrepo_c dist/rpm
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
