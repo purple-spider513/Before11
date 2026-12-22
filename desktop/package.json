@@ -21,6 +21,7 @@
       "main.mjs",
       "preload.cjs",
       "app/**",
+      "tracker/**",
       "build/icon.png"
     ],
     "directories": {

@@ -29,6 +29,8 @@ npm start          # run it
 npm run dist       # build into desktop/release/
 ```
 
+It can also track what you use and draw it as a green and red strip beside the plan. See [desktop/tracker](desktop/tracker/README.md).
+
 ## Run it locally
 
 ```bash
