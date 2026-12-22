@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Before11 planner for the Linux desktop",
+  "repository": "github:purple-spider513/Before11",
   "homepage": "https://github.com/purple-spider513/Before11",
   "author": "purple-spider513 <purple-spider513@users.noreply.github.com>",
   "type": "module",
