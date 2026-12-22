@@ -4,7 +4,7 @@ A personal planner for getting everything done before 11 PM. Jot down homework, 
 
 It runs in the browser at **https://purple-spider513.github.io/Before11/**, so it works on the home computer and the school Chromebook, and the two stay in sync.
 
-The calendar also has a time log: beside today's plan (and past days in the Day and 3-day views), click a half hour and write what you actually did. Nothing has to be filled in. The clock button in the header hides the log or turns on a reminder every 30 minutes, which is off by default and only works while the app is open.
+The calendar also has a time log: a skinny line down the left edge of today, ending at the current time. Click a half hour on it and write what you actually did; half hours with a note are brighter. The Day view shows it for past days too, with the notes written out beside the plan. Nothing has to be filled in. The clock button in the header hides the log or turns on a reminder every 30 minutes, which is off by default and only works while the app is open.
 
 The log syncs through its own table. On an existing project, run `supabase/time_entries.sql` once in the Supabase SQL editor; until then entries stay on the computer they were typed on.
 
