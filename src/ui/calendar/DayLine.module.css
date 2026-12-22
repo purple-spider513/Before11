@@ -1,0 +1,77 @@
+/* The day's left edge, in the room `--edge` keeps clear of blocks. The current-time dot sits at its end. */
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.good { background: var(--spent-well); }
+.bad { background: var(--spent-badly); }
+.unmarked { background: var(--spent-unmarked); }
+
+/* A half hour with a note is brighter: light where nothing was tracked, a more vivid color where it was. */
+.noted { background: var(--text-3); }
+.glow { background: #2c2c2c; mix-blend-mode: color-dodge; }
+
+/* Hover and focus. It slides along the line from one half hour to the next. */
+.lens {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.lit { opacity: 1; transition: opacity var(--dur) var(--ease), clip-path var(--dur) var(--ease); }
+.lens .line { left: 0; width: 5px; filter: brightness(1.2); }
+.lens .line:first-child { background: var(--spent-unmarked); }
+
+.slot {
+  position: absolute;
+  left: -3px;
+  width: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The line thickens instead. */
+.slot:focus-visible { outline: none; }
+
+/* Where a day is wide enough, the plan leaves `--lane` free for the words. */
+.words {
+  position: absolute;
+  right: 4px;
+  width: calc(var(--lane) - 10px);
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 32px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background var(--dur) var(--ease);
+}
+
+.seen { color: var(--text-3); }
+.on { background: var(--hover); }
+
+/* While a task is being placed, a click here places it like anywhere else in the day. */
+.placing .slot,
+.placing .words { pointer-events: none; }

@@ -2,12 +2,19 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styles from './Tooltip.module.css'
 
+type Side = 'above' | 'below' | 'left'
+
+/** The widest a tip gets, with its gaps. */
+const LEFT_ROOM = 300
+
 interface Tip {
   text: string
   x: number
   y: number
-  below: boolean
+  side: Side
 }
+
+const FROM = { above: { y: 3 }, below: { y: -3 }, left: { x: 3 } }
 
 const DELAY_MS = 350
 
@@ -16,8 +23,11 @@ let timer: number | undefined
 let shownAt = 0
 let quietUntil = 0
 
-/** Waits a moment before the first tip, then shows neighbors at once while you move across them. */
-export function showTooltip(anchor: HTMLElement, text: string): void {
+/**
+ * Waits a moment before the first tip, then shows neighbors at once while you move across them.
+ * `left` puts it beside the anchor when there is room, so it doesn't cover what's to the right.
+ */
+export function showTooltip(anchor: HTMLElement, text: string, left = false): void {
   window.clearTimeout(timer)
   if (Date.now() < quietUntil) return
   const warm = Date.now() - shownAt < 400
@@ -25,8 +35,12 @@ export function showTooltip(anchor: HTMLElement, text: string): void {
     () => {
       if (!anchor.isConnected) return
       const rect = anchor.getBoundingClientRect()
-      const below = rect.top < 60
-      setTip?.({ text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 6 : rect.top - 6, below })
+      if (left && rect.left >= LEFT_ROOM) {
+        setTip?.({ text, x: rect.left - 6, y: rect.top + rect.height / 2, side: 'left' })
+        return
+      }
+      const side = rect.top < 60 ? 'below' : 'above'
+      setTip?.({ text, x: rect.left + rect.width / 2, y: side === 'below' ? rect.bottom + 6 : rect.top - 6, side })
     },
     warm ? 0 : DELAY_MS,
   )
@@ -71,7 +85,7 @@ export function Tooltip() {
 
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el || !tip) return
+    if (!el || !tip || tip.side === 'left') return
     const half = el.offsetWidth / 2
     el.style.left = `${Math.min(Math.max(8 + half, tip.x), window.innerWidth - 8 - half)}px`
   }, [tip])
@@ -79,12 +93,12 @@ export function Tooltip() {
   return (
     <AnimatePresence>
       {tip ? (
-        <div key="tip" ref={ref} className={tip.below ? styles.below : styles.above} style={{ left: tip.x, top: tip.y }}>
+        <div key="tip" ref={ref} className={styles[tip.side]} style={{ left: tip.x, top: tip.y }}>
           <motion.div
             className={styles.tip}
             role="tooltip"
-            initial={{ opacity: 0, y: tip.below ? -3 : 3 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, ...FROM[tip.side] }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
           >

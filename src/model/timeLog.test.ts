@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryId, shownEntry, slotStart, slotToRemind, usedIn, type EntrySource, type TimeEntry } from './timeLog.ts'
+import { entryId, shownEntry, slotStart, slotToRemind, usedIn, verdictRuns, type EntrySource, type TimeEntry } from './timeLog.ts'
 
 function entry(start: number, source: EntrySource, text: string): TimeEntry {
   const date = '2026-03-02'
@@ -44,5 +44,25 @@ describe('time log', () => {
     expect(slotToRemind({}, '2026-03-02', 7 * 60 + 30)).toBe(7 * 60)
     expect(slotToRemind({}, '2026-03-02', 23 * 60)).toBe(22 * 60 + 30)
     expect(slotToRemind({}, '2026-03-02', 23 * 60 + 30)).toBeNull()
+  })
+})
+
+describe('verdictRuns', () => {
+  it('joins neighbors with the same verdict across short gaps only', () => {
+    expect(
+      verdictRuns([
+        { start: 0, end: 10, verdict: 'good' },
+        { start: 10, end: 20, verdict: 'good' },
+        { start: 22, end: 30, verdict: 'good' },
+        { start: 30, end: 31, verdict: 'bad' },
+        { start: 31, end: 40, verdict: 'good' },
+        { start: 43, end: 50, verdict: 'good' },
+      ]),
+    ).toEqual([
+      { start: 0, end: 30, verdict: 'good' },
+      { start: 30, end: 31, verdict: 'bad' },
+      { start: 31, end: 40, verdict: 'good' },
+      { start: 43, end: 50, verdict: 'good' },
+    ])
   })
 })

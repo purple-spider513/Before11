@@ -10,17 +10,18 @@ export function blockHeight(top: number, bottom: number): number {
 
 /** Left and width as CSS lengths, so a column can change width without laying its blocks out again. */
 export function blockBox(col: 0 | 1, cols: 1 | 2): { left: string; width: string } {
-  // `--lane` is the room the time log takes at the right, set by the day column.
-  if (cols === 1) return { left: '2px', width: 'calc(100% - var(--lane, 0%) - 8px)' }
+  // The day column sets `--edge`, the room for the line at its left, and `--lane`, for the log's words at its right.
+  const plan = '(100% - var(--lane, 0%) - var(--edge, 2px) - 4px)'
+  if (cols === 1) return { left: 'var(--edge, 2px)', width: `calc${plan}` }
   return {
-    left: col === 0 ? '2px' : 'calc(50% - var(--lane, 0%) / 2 - 1px)',
-    width: 'calc(50% - var(--lane, 0%) / 2 - 5px)',
+    left: col === 0 ? 'var(--edge, 2px)' : `calc(var(--edge, 2px) + ${plan} / 2 + 1.5px)`,
+    width: `calc(${plan} / 2 - 1.5px)`,
   }
 }
 
 /** The same width in pixels, for deciding which label lines fit. */
 export function blockWidth(colW: number, cols: 1 | 2): number {
-  return Math.max(0, cols === 1 ? colW - 8 : colW / 2 - 5)
+  return Math.max(0, cols === 1 ? colW - 6 : colW / 2 - 5)
 }
 
 export function minuteFromPointer(clientY: number, scrollerTop: number, scrollTop: number): number {
