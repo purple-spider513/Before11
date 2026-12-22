@@ -3,7 +3,7 @@ import type { DateStr } from '../../model/types.ts'
 
 export type DragKind = 'move' | 'resizeTop' | 'resizeBottom' | 'draw' | 'list' | 'chip'
 
-/** Where the block would land right now, snapped to 5 minutes. `end` can run past midnight. */
+/** Where the block would land right now, snapped to 15 minutes, or 5 once held still. `end` can run past midnight. */
 export interface Slot {
   date: DateStr
   start: number
@@ -31,6 +31,10 @@ export interface DragState {
   look: Look | null
   /** Time label shown on the floating copy. */
   time: string
+  /** The pointer is resting, so the 5-minute lines are on their way in. */
+  hint: boolean
+  /** Snapping to 5 minutes, after the pointer was held still. */
+  fine: boolean
 }
 
 export const IDLE: DragState = {
@@ -42,6 +46,8 @@ export const IDLE: DragState = {
   over: null,
   look: null,
   time: '',
+  hint: false,
+  fine: false,
 }
 
 /** Kept apart from the app's store, so a drag only redraws the columns it touches. */

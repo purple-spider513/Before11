@@ -14,10 +14,12 @@ const DELAY_MS = 350
 let setTip: ((tip: Tip | null) => void) | null = null
 let timer: number | undefined
 let shownAt = 0
+let quietUntil = 0
 
 /** Waits a moment before the first tip, then shows neighbors at once while you move across them. */
 export function showTooltip(anchor: HTMLElement, text: string): void {
   window.clearTimeout(timer)
+  if (Date.now() < quietUntil) return
   const warm = Date.now() - shownAt < 400
   timer = window.setTimeout(
     () => {
@@ -33,6 +35,12 @@ export function showTooltip(anchor: HTMLElement, text: string): void {
 export function hideTooltip(): void {
   window.clearTimeout(timer)
   setTip?.(null)
+}
+
+/** After a drop the block appears right under the pointer, which nobody moved there to read a tip. */
+export function quietTooltip(): void {
+  hideTooltip()
+  quietUntil = Date.now() + 600
 }
 
 /** Shows the full text only when the element has cut it off. */
