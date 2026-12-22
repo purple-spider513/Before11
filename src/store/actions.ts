@@ -485,14 +485,13 @@ function plainBase(date: DateStr, start: number, end: number, title: string, col
   }
 }
 
-/** `quick` marks a block made with a single click, which is dropped again if nothing is typed. */
-export function createPlain(input: { date: DateStr; start: number; end: number; quick: boolean }): string {
+export function createPlain(input: { date: DateStr; start: number; end: number }): string {
   const session = plainBase(input.date, input.start, input.end, 'Busy', 'slate')
   const state = useStore.getState()
   useStore.setState({
     sessions: { ...state.sessions, [session.id]: session },
     selection: { kind: 'session', sessionId: session.id, date: input.date },
-    popover: { kind: 'block', sessionId: session.id, date: input.date, isNew: true, quick: input.quick },
+    popover: { kind: 'block', sessionId: session.id, date: input.date, isNew: true },
     armed: null,
   })
   return session.id
@@ -718,7 +717,7 @@ export function clearSelection(): void {
 
 export function openBlock(sessionId: string, date: DateStr): void {
   useStore.setState({
-    popover: { kind: 'block', sessionId, date, isNew: false, quick: false },
+    popover: { kind: 'block', sessionId, date, isNew: false },
     selection: { kind: 'session', sessionId, date },
   })
 }

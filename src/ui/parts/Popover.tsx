@@ -24,7 +24,8 @@ export function Popover({
   label: string
   width: number
   anchor: () => Box | null
-  onDismiss: () => void
+  /** Called with the element that was pressed outside the panel. */
+  onDismiss: (target: Node) => void
   onKeyDown?: (e: KeyboardEvent) => void
   children: ReactNode
 }) {
@@ -59,7 +60,7 @@ export function Popover({
     const down = (e: PointerEvent) => {
       if (ref.current?.contains(e.target as Node)) return
       markDismiss(e)
-      dismiss.current()
+      dismiss.current(e.target as Node)
     }
     window.addEventListener('pointerdown', down, true)
     return () => window.removeEventListener('pointerdown', down, true)
@@ -70,6 +71,7 @@ export function Popover({
       ref={ref}
       className={styles.pop}
       role="dialog"
+      tabIndex={-1}
       aria-label={label}
       data-popover=""
       style={{ width, left: place.left, top: place.top, transformOrigin: place.origin }}

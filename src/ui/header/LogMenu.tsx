@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { setLogRemind, toggleLog } from '../../store/actions.ts'
+import { clearSelection, setLogRemind, toggleLog } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { IconButton } from '../parts/IconButton.tsx'
 import { Popover } from '../parts/Popover.tsx'
@@ -29,7 +29,10 @@ export function LogMenu() {
         icon="log"
         label="Time log"
         aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          clearSelection()
+          setOpen((was) => !was)
+        }}
       />
       <AnimatePresence>
         {open ? (
@@ -79,16 +82,19 @@ function TrackingRow({ tracker }: { tracker: Tracker }) {
     void Promise.resolve(tracker.getTracking()).then(setOn)
   }, [tracker])
   return (
-    <label className={styles.row}>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => {
-          setOn(e.target.checked)
-          void tracker.setTracking(e.target.checked)
-        }}
-      />
-      Track what I use
-    </label>
+    <>
+      <label className={styles.row}>
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked)
+            void tracker.setTracking(e.target.checked)
+          }}
+        />
+        Track what I use
+      </label>
+      {on ? <p className={styles.note}>The first time, log out and back in before anything records.</p> : null}
+    </>
   )
 }

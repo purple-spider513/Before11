@@ -31,7 +31,7 @@ export interface State {
   addOpen: boolean
   panel: 'tasks' | 'courses'
   popover:
-    | { kind: 'block'; sessionId: string; date: DateStr; isNew: boolean; quick: boolean }
+    | { kind: 'block'; sessionId: string; date: DateStr; isNew: boolean }
     | { kind: 'overflow'; date: DateStr; ids: string[]; besideId: string }
     | null
   monthOverlayDate: DateStr | null
