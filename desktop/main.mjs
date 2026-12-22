@@ -1,26 +1,58 @@
 /**
- * Before11 for the Linux desktop. The window shows the same web build as the website, copied into
- * app/ by `npm run web`, so UI changes reach the desktop app without any porting.
+ * Before11 for the Linux desktop. The window shows the same web build as the website: the newest of
+ * the copy packaged in app/ and the one downloaded from the live site, so UI changes reach the desktop
+ * app without any porting or reinstalling.
  */
 import { BrowserWindow, Menu, app, ipcMain, net, protocol, screen, shell } from 'electron'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
+import { newestWeb, updateWeb } from './web-update.mjs'
 
 const ORIGIN = 'app://before11'
 const here = import.meta.dirname
-const webRoot = path.join(here, 'app')
+const bundled = path.join(here, 'app')
+let webRoot = bundled
+
+// Downloaded pages can use the tracker, so they may only talk to the app itself and the planner's
+// database. That keeps tracked history on this computer.
+const DATABASE = 'kidljafvczpprawwvvps.supabase.co'
+const POLICY = [
+  "default-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://${DATABASE} wss://${DATABASE}`,
+  "object-src 'none'",
+].join('; ')
 
 // A fixed origin keeps the sign-in and the offline cache in localStorage across updates.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ])
 
-function serve(request) {
-  const { host, pathname } = new URL(request.url)
+async function serve(request) {
+  const url = new URL(request.url)
+  const host = url.host
+  // The website is built to live under /Before11/.
+  const pathname = url.pathname.replace(/^\/Before11\//, '/')
   const file = path.join(webRoot, pathname === '/' ? 'index.html' : decodeURIComponent(pathname))
   if (host !== 'before11' || !file.startsWith(webRoot + path.sep)) return new Response(null, { status: 404 })
-  return net.fetch(pathToFileURL(file).toString())
+  const response = await net.fetch(pathToFileURL(file).toString())
+  const headers = new Headers(response.headers)
+  headers.set('content-security-policy', POLICY)
+  return new Response(response.body, { status: response.status, headers })
+}
+
+/** Fetches the latest site, waiting a moment for it. A slow download is used at the next start. */
+async function pickWeb() {
+  const cache = path.join(app.getPath('userData'), 'web')
+  const update = updateWeb({ bundled, cache, fetch: (...args) => net.fetch(...args) }).catch((error) =>
+    console.error('before11 update:', error.message),
+  )
+  await Promise.race([update, delay(3000)])
+  webRoot = await newestWeb(bundled, cache).catch(() => bundled)
 }
 
 const stateFile = () => path.join(app.getPath('userData'), 'window.json')
@@ -108,6 +140,7 @@ if (!app.requestSingleInstanceLock()) {
     if (existsSync(tracker)) (await import(pathToFileURL(tracker).href)).registerTracker(ipcMain)
     // Hidden until Alt is pressed; it is here for the copy, paste, zoom and quit shortcuts.
     Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'fileMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }]))
+    await pickWeb()
     createWindow()
   })
 }

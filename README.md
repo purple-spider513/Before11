@@ -12,15 +12,18 @@ The log syncs through its own table. On an existing project, run `supabase/time_
 
 `desktop/` wraps the same web app in an Electron window, so it has the same features, account and data, and UI changes reach it without extra work. It is built for Fedora (`.rpm`), plus an AppImage that runs on other distros.
 
-To get it, open the latest **Desktop app** run under the repository's Actions tab, download the `before11-linux` file, unzip it, and run:
+To get it, download the `.rpm` from the latest [release](https://github.com/purple-spider513/Before11/releases/latest) and run:
 
 ```bash
 sudo dnf install ./Before11-*.rpm
 ```
 
-The window has no separate title bar: the app's header holds the minimize, maximize and close buttons, and dragging it moves the window.
+That is the only time you need to download it:
 
-The app holds its own copy of the web app, so install the newer file to get new changes. The website updates by itself.
+- **Changes to the website** reach the app when you reopen it. The app downloads the live site at start and keeps a copy, so it still opens offline.
+- **Changes to the app itself** (the window or tracking) arrive with Fedora's normal updates. Installing adds `/etc/yum.repos.d/before11.repo`, which points at `/rpm/` on the website. Those packages are not signed, so they are trusted as far as this GitHub repository is.
+
+The window has no separate title bar: the app's header holds the minimize, maximize and close buttons, and dragging it moves the window.
 
 To build it yourself (needs `rpm-build` for the `.rpm`):
 
