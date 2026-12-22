@@ -11,6 +11,7 @@ import { pressEmpty } from '../drag/controller.ts'
 import { useDrag, type DragState, type Slot } from '../drag/dragStore.ts'
 import { Block } from './Block.tsx'
 import { LogLane } from './LogLane.tsx'
+import { TrackStrip } from './TrackStrip.tsx'
 import { blockBox, blockHeight, blockWidth, minuteToPx } from './geometry.ts'
 import styles from './DayColumn.module.css'
 
@@ -107,6 +108,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
         })}
       </AnimatePresence>
       {logged ? <LogLane date={date} /> : null}
+      <TrackStrip date={date} />
       {slot ? <SlotView slot={slot} segment={slotSegment(slot, date)} col={slotLayout?.hidden ? 0 : (slotLayout?.col ?? 0)} cols={slotLayout?.hidden ? 1 : (slotLayout?.cols ?? 1)} /> : null}
       {isToday ? <NowLine /> : null}
     </div>

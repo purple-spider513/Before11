@@ -9,3 +9,20 @@ const NONE: Readonly<Record<number, string>> = {}
 export function useTrackedSlots(_date: DateStr): Readonly<Record<number, string>> {
   return NONE
 }
+
+/** A run of tracked minutes with one verdict. `good` is time well spent, `bad` is not, null is unmarked. */
+export interface TrackedSpan {
+  /** Minutes from midnight. `end` is exclusive. */
+  start: number
+  end: number
+  verdict: 'good' | 'bad' | null
+  /** Shown on hover, such as the app or site. */
+  label: string
+}
+
+const NO_SPANS: readonly TrackedSpan[] = []
+
+/** `date` minute by minute, for the strip beside the plan. Like the slots, it never leaves this computer. */
+export function useTrackedStrip(_date: DateStr): readonly TrackedSpan[] {
+  return NO_SPANS
+}

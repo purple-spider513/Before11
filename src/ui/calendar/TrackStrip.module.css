@@ -1,0 +1,21 @@
+/* Sits in the gap blocks leave at the right of the plan, against the log when there is one. */
+.strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--lane, 0%);
+  width: 5px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: auto;
+}
+
+.good { background: #3fbf6f; }
+.bad { background: #e5534b; }
+.unmarked { background: #6b6b76; }
