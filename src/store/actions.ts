@@ -102,16 +102,22 @@ export function undo(): void {
 
 export function setView(view: View): void {
   saveView(view)
-  useStore.setState({ view })
+  useStore.setState({ view, monthOverlayDate: null })
+}
+
+/** Shows one day on its own. */
+export function openDay(date: DateStr): void {
+  saveView('day')
+  useStore.setState({ view: 'day', anchor: date, monthOverlayDate: null })
 }
 
 export function goToday(): void {
-  useStore.setState({ anchor: useStore.getState().today, firstClick: null })
+  useStore.setState({ anchor: useStore.getState().today, monthOverlayDate: null })
 }
 
 export function stepRange(dir: -1 | 1): void {
   const { view, anchor } = useStore.getState()
-  useStore.setState({ anchor: stepAnchor(view, anchor, dir), firstClick: null })
+  useStore.setState({ anchor: stepAnchor(view, anchor, dir), monthOverlayDate: null })
 }
 
 export function toggleList(): void {
@@ -120,26 +126,27 @@ export function toggleList(): void {
   useStore.setState({ listCollapsed: next })
 }
 
+function showPanel(panel: State['panel']): Partial<State> {
+  if (useStore.getState().listCollapsed) saveListCollapsed(false)
+  return { panel, listCollapsed: false }
+}
+
+export function setPanel(panel: State['panel']): void {
+  useStore.setState({ ...showPanel(panel), addOpen: false, editingWorkItemId: null })
+}
+
 export function openAdd(): void {
-  useStore.setState({ addOpen: true, editingWorkItemId: null, selection: null, firstClick: null })
+  useStore.setState({ ...showPanel('tasks'), addOpen: true, editingWorkItemId: null, selection: null, armed: null })
 }
 
 export function closeAdd(): void {
   useStore.setState({ addOpen: false })
 }
 
-export function toggleCourses(): void {
-  useStore.setState({ coursesOpen: !useStore.getState().coursesOpen })
-}
-
-export function closeCourses(): void {
-  useStore.setState({ coursesOpen: false })
-}
-
-export function addCourse(name: string): boolean {
+export function addCourse(name: string): Course | null {
   const userId = uid()
   const trimmed = trimName(name)
-  if (!userId || !trimmed || findCourseByName(trimmed)) return false
+  if (!userId || !trimmed || findCourseByName(trimmed)) return null
   const state = useStore.getState()
   const created: Course = {
     id: crypto.randomUUID(),
@@ -152,6 +159,46 @@ export function addCourse(name: string): boolean {
     { courses: { ...state.courses, [created.id]: created } },
     { label: `Add ${trimmed}`, ops: [{ col: 'courses', id: created.id, before: null, after: created }] },
   )
+  return created
+}
+
+/** Renames or recolors a course. Returns false when the name is blank or belongs to another course. */
+export function updateCourse(id: string, patch: { name?: string; color?: Course['color'] }): boolean {
+  const userId = uid()
+  const state = useStore.getState()
+  const existing = state.courses[id]
+  if (!existing || !userId) return false
+  const name = patch.name == null ? existing.name : trimName(patch.name)
+  if (!name) return false
+  const taken = findCourseByName(name)
+  if (taken && taken.id !== id) return false
+  const color = patch.color ?? existing.color
+  if (name === existing.name && color === existing.color) return true
+  const next: Course = { ...existing, name, color, ...meta(existing) }
+  commit(
+    { upserts: [courseUpsert(next, userId)] },
+    { courses: { ...state.courses, [id]: next } },
+    { label: `Edit ${name}`, ops: [{ col: 'courses', id, before: existing, after: next }] },
+  )
+  return true
+}
+
+/** Deletes a course that nothing uses. Finished work counts as use, so its history keeps its course. */
+export function deleteCourse(id: string): boolean {
+  const userId = uid()
+  const state = useStore.getState()
+  const course = state.courses[id]
+  if (!course || !userId) return false
+  if (Object.values(state.workItems).some((item) => item.courseId === id)) return false
+  const courses = { ...state.courses }
+  delete courses[id]
+  const text = `Deleted ${course.name}`
+  commit(
+    { deletes: [{ table: 'courses', ids: [id] }] },
+    { courses },
+    { label: text, ops: [{ col: 'courses', id, before: course, after: null }] },
+  )
+  showToast(text)
   return true
 }
 
@@ -164,11 +211,7 @@ function importanceOf(value: Importance | null): Importance | null {
 }
 
 export function closeEditor(): void {
-  const armed = useStore.getState().armed
-  useStore.setState({
-    editingWorkItemId: null,
-    armed: armed?.kind === 'workItem' ? null : armed,
-  })
+  useStore.setState({ editingWorkItemId: null })
 }
 
 export function submitAdd(input: {
@@ -232,34 +275,26 @@ export function submitAdd(input: {
 }
 
 export function toggleRow(id: string): void {
-  const state = useStore.getState()
-  const armed = state.armed
-  if (state.editingWorkItemId === id && armed?.kind === 'workItem' && armed.workItemId === id) {
-    useStore.setState({ editingWorkItemId: null, armed: null, selection: null })
-    return
-  }
-  useStore.setState({
-    editingWorkItemId: id,
-    armed: { kind: 'workItem', workItemId: id },
-    addOpen: false,
-    selection: null,
-    firstClick: null,
-    popover: null,
-  })
+  const open = useStore.getState().editingWorkItemId === id
+  useStore.setState({ editingWorkItemId: open ? null : id, armed: null, addOpen: false, selection: null, popover: null })
 }
 
 export function openWorkItem(id: string): void {
   const item = useStore.getState().workItems[id]
   if (!item || item.completedAt) return
+  useStore.setState({ ...showPanel('tasks'), editingWorkItemId: id, armed: null, addOpen: false, popover: null })
+}
+
+/** Picks up a list item so the next click on the calendar places it. */
+export function armWorkItem(id: string): void {
+  const armed = useStore.getState().armed
   useStore.setState({
-    listCollapsed: false,
-    editingWorkItemId: id,
-    armed: { kind: 'workItem', workItemId: id },
+    armed: armed?.workItemId === id ? null : { workItemId: id },
+    editingWorkItemId: null,
     addOpen: false,
+    selection: null,
     popover: null,
-    firstClick: null,
   })
-  saveListCollapsed(false)
 }
 
 export function saveEdit(input: {
@@ -402,7 +437,7 @@ export function completeWorkItem(id: string): void {
     {
       workItems: { ...state.workItems, [id]: next },
       editingWorkItemId: state.editingWorkItemId === id ? null : state.editingWorkItemId,
-      armed: state.armed?.kind === 'workItem' && state.armed.workItemId === id ? null : state.armed,
+      armed: state.armed?.workItemId === id ? null : state.armed,
     },
     { label: `Done: ${item.title}`, ops: [{ col: 'workItems', id, before: item, after: next }] },
   )
@@ -434,17 +469,24 @@ function plainBase(date: DateStr, start: number, end: number, title: string, col
   }
 }
 
-export function createPlain(input: { date: DateStr; start: number; end: number }): void {
+export function createPlain(input: { date: DateStr; start: number; end: number }): string {
   const session = plainBase(input.date, input.start, input.end, 'Busy', 'slate')
   const state = useStore.getState()
   useStore.setState({
     sessions: { ...state.sessions, [session.id]: session },
     selection: { kind: 'session', sessionId: session.id, date: input.date },
-    popover: { kind: 'plain', sessionId: session.id, date: input.date, isNew: true },
-    firstClick: null,
+    popover: { kind: 'block', sessionId: session.id, date: input.date, isNew: true },
     armed: null,
-    editingWorkItemId: null,
   })
+  return session.id
+}
+
+/** Drops a new block that was never saved, so there is nothing to sync or undo. */
+export function discardNew(id: string): void {
+  const state = useStore.getState()
+  const sessions = { ...state.sessions }
+  delete sessions[id]
+  useStore.setState({ sessions, popover: null, selection: null })
 }
 
 export function patchPlain(id: string, patch: Partial<Pick<Session, 'title' | 'color' | 'repeat'>>): void {
@@ -570,11 +612,11 @@ export function createLinked(input: {
   start: number | null
   end: number | null
   disarm: boolean
-}): void {
+}): string | null {
   const userId = uid()
   const state = useStore.getState()
   const item = state.workItems[input.workItemId]
-  if (!item || !userId) return
+  if (!item || !userId) return null
   let start = input.start
   let end = input.end
   if (start != null && end != null) {
@@ -600,19 +642,19 @@ export function createLinked(input: {
       sessions: { ...state.sessions, [session.id]: session },
       selection: start == null ? state.selection : { kind: 'session', sessionId: session.id, date: input.date },
       armed: input.disarm ? null : state.armed,
-      firstClick: null,
     },
     { label: `Add ${item.title}`, ops: [{ col: 'sessions', id: session.id, before: null, after: session }] },
   )
+  return session.id
 }
 
-export function placeChip(sessionId: string, date: DateStr, minute: number): void {
+export function placeChip(sessionId: string, date: DateStr, minute: number, span = 60): void {
   const userId = uid()
   const state = useStore.getState()
   const session = state.sessions[sessionId]
   if (!session || !userId) return
-  const start = clamp(snap5(minute), 0, 1380)
-  const next: Session = { ...session, date, start, end: start + 60, tz: deviceTz(), ...meta(session) }
+  const start = clamp(snap5(minute), 0, 1435)
+  const next: Session = { ...session, date, start, end: start + span, tz: deviceTz(), ...meta(session) }
   commit(
     { upserts: [sessionUpsert(next, userId)] },
     {
@@ -638,7 +680,6 @@ export function deleteSession(id: string): void {
       sessions: next,
       selection: state.selection?.sessionId === id ? null : state.selection,
       popover: state.popover && 'sessionId' in state.popover && state.popover.sessionId === id ? null : state.popover,
-      armed: state.armed?.kind === 'chip' && state.armed.sessionId === id ? null : state.armed,
     },
     { label: text, ops: [{ col: 'sessions', id, before: session, after: null }] },
   )
@@ -658,47 +699,23 @@ export function clearSelection(): void {
   useStore.setState({ selection: null })
 }
 
-export function setFirstClick(date: DateStr, minute: number): void {
+export function openBlock(sessionId: string, date: DateStr): void {
   useStore.setState({
-    firstClick: { date, minute: snap5(minute) },
-    selection: null,
-  })
-}
-
-export function clearFirstClick(): void {
-  useStore.setState({ firstClick: null })
-}
-
-export function openPlainPopover(sessionId: string, date: DateStr, isNew: boolean): void {
-  useStore.setState({
-    popover: { kind: 'plain', sessionId, date, isNew },
+    popover: { kind: 'block', sessionId, date, isNew: false },
     selection: { kind: 'session', sessionId, date },
   })
 }
 
-export function openOverflow(date: DateStr, ids: string[]): void {
-  useStore.setState({ popover: { kind: 'overflow', date, ids } })
+export function openOverflow(date: DateStr, ids: string[], besideId: string): void {
+  useStore.setState({ popover: { kind: 'overflow', date, ids, besideId } })
 }
 
 export function closePopover(): void {
   useStore.setState({ popover: null })
 }
 
-export function armChip(sessionId: string): void {
-  useStore.setState({
-    armed: { kind: 'chip', sessionId },
-    firstClick: null,
-    selection: null,
-    editingWorkItemId: null,
-  })
-}
-
 export function disarm(): void {
-  const state = useStore.getState()
-  useStore.setState({
-    armed: null,
-    editingWorkItemId: state.armed?.kind === 'workItem' ? null : state.editingWorkItemId,
-  })
+  useStore.setState({ armed: null })
 }
 
 export function openMonth(date: DateStr): void {
@@ -724,8 +741,4 @@ function deleteLabel(session: Session): string {
   if (session.repeat === 'weekdays') return `Deleted ${session.title?.trim() || 'Busy'} (weekdays)`
   if (session.workItemId) return `Deleted ${sessionLabel(session)}`
   return `Deleted ${session.title?.trim() || 'Busy'}`
-}
-
-export function focusReturnAdd(): void {
-  document.getElementById('b11-add')?.focus()
 }

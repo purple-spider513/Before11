@@ -1,125 +1,93 @@
 import { useEffect } from 'react'
-import { cancelGesture } from './grid/gesture/controller.ts'
-import { closePlainFromKeys } from './grid/PlainPopover.tsx'
 import {
-  clearFirstClick,
   clearSelection,
   closeAdd,
-  closeCourses,
   closeEditor,
   closeMonth,
   closePopover,
   deleteSelected,
   disarm,
   goToday,
-  openPlainPopover,
+  openAdd,
+  openBlock,
+  setView,
   stepRange,
+  toggleList,
   undo,
 } from '../store/actions.ts'
 import { useStore } from '../store/store.ts'
+import { closeBlockPopover } from './calendar/BlockPopover.tsx'
+import { cancelGesture } from './drag/controller.ts'
 
-function typingTarget(): boolean {
-  const el = document.activeElement
-  if (!(el instanceof HTMLElement)) return false
-  return el.matches('input, textarea, select, [contenteditable]')
+function typing(): boolean {
+  return document.activeElement?.matches('input, textarea, select, [contenteditable]') ?? false
 }
 
-function plainPopoverTarget(e: KeyboardEvent): boolean {
-  const target = e.target
-  return target instanceof Element && Boolean(target.closest('[data-plain-popover]'))
-}
-
-function escapeLayers(): void {
+/** Escape backs out of one thing at a time, the most recent first. */
+function escape(): void {
   const state = useStore.getState()
-  if (state.popover?.kind === 'plain') {
-    if (!closePlainFromKeys()) closePopover()
-    return
-  }
+  if (cancelGesture()) return
   if (state.popover) {
-    closePopover()
-    return
-  }
-  if (state.monthOverlayDate) {
-    closeMonth()
-    return
-  }
-  if (state.firstClick) {
-    clearFirstClick()
-    return
-  }
-  if (state.armed) {
-    disarm()
-    return
-  }
-  if (state.coursesOpen) {
-    closeCourses()
-    document.getElementById('b11-courses')?.focus()
-    return
-  }
-  if (state.addOpen) {
-    closeAdd()
-    document.getElementById('b11-add')?.focus()
-    return
-  }
-  if (state.editingWorkItemId) {
-    closeEditor()
-    return
-  }
-  if (state.selection) clearSelection()
+    if (!closeBlockPopover(false)) closePopover()
+  } else if (state.armed) disarm()
+  else if (state.monthOverlayDate) closeMonth()
+  else if (state.addOpen) closeAdd()
+  else if (state.editingWorkItemId) closeEditor()
+  else if (state.selection) clearSelection()
+}
+
+const SHORTCUTS: Record<string, () => void> = {
+  n: openAdd,
+  l: toggleList,
+  t: () => {
+    goToday()
+    window.dispatchEvent(new Event('b11:now'))
+  },
+  d: () => setView('day'),
+  w: () => setView('week'),
+  m: () => setView('month'),
+  arrowleft: () => stepRange(-1),
+  arrowright: () => stepRange(1),
 }
 
 export function useKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (cancelGesture()) {
-          e.preventDefault()
-          return
-        }
-        if (useStore.getState().popover?.kind === 'plain' || plainPopoverTarget(e)) {
-          e.preventDefault()
-          e.stopPropagation()
-          if (!closePlainFromKeys()) closePopover()
-          return
-        }
-        if (typingTarget()) return
-        escapeLayers()
+        escape()
         return
       }
-      if (typingTarget()) return
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      if (typing()) return
+      const key = e.key.toLowerCase()
+      if ((e.metaKey || e.ctrlKey) && key === 'z') {
         e.preventDefault()
         undo()
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 't' || e.key === 'T') {
-        goToday()
+      const target = e.target instanceof Element ? e.target : null
+      const inPanel = target?.closest('[role="dialog"], form') && !target.matches('[data-popover]')
+      const { selection, sessions, popover } = useStore.getState()
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selection && (!inPanel || popover?.kind === 'block')) {
+        e.preventDefault()
+        // A block that was only just made has nothing saved to delete.
+        if (popover?.kind === 'block' && popover.isNew) closeBlockPopover(false)
+        else deleteSelected()
         return
       }
-      if (e.key === 'ArrowLeft') {
-        stepRange(-1)
-        return
-      }
-      if (e.key === 'ArrowRight') {
-        stepRange(1)
-        return
-      }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (useStore.getState().selection) {
+      if (e.key === 'Enter' && e.target instanceof HTMLElement && !inPanel) {
+        // The focused block, reached with Tab, or else the selected one.
+        const block = e.target.closest<HTMLElement>('[data-block]')
+        if ((block || e.target === document.body) && selection && sessions[selection.sessionId]) {
           e.preventDefault()
-          deleteSelected()
+          openBlock(selection.sessionId, selection.date)
         }
         return
       }
-      if (e.key === 'Enter') {
-        if (plainPopoverTarget(e)) return
-        const selected = useStore.getState().selection
-        if (!selected) return
-        const session = useStore.getState().sessions[selected.sessionId]
-        if (!session) return
+      const run = SHORTCUTS[key]
+      if (run && !inPanel) {
         e.preventDefault()
-        openPlainPopover(session.id, selected.date, false)
+        run()
       }
     }
     window.addEventListener('keydown', onKey)

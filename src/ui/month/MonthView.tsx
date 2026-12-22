@@ -1,91 +1,55 @@
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { monthOf, weekdayShort } from '../../model/dates.ts'
 import { visibleDates } from '../../model/range.ts'
 import { closeMonth } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
-import { gestureActive } from '../grid/gesture/controller.ts'
+import { Pager } from '../parts/Pager.tsx'
+import { useDirection } from '../parts/useDirection.ts'
+import { DayPeek } from './DayPeek.tsx'
 import { MonthCell } from './MonthCell.tsx'
-import { MonthOverlay } from './MonthOverlay.tsx'
-import { monthMove, setMonthGeom, type MonthGeom } from './rest.ts'
-import { useStepMotion } from '../motion.ts'
 import styles from './MonthView.module.css'
 
-const HEADS = [0, 1, 2, 3, 4, 5, 6]
-
 export function MonthView() {
-  const anchor = useStore((s) => s.anchor)
+  const live = useStore((s) => s.anchor)
+  const inMonthView = useStore((s) => s.view === 'month')
+  // While it fades out for another view, it keeps showing the month it had.
+  const [anchor, setAnchor] = useState(live)
+  if (inMonthView && live !== anchor) setAnchor(live)
   const open = useStore((s) => s.monthOverlayDate)
   const dates = useMemo(() => visibleDates('month', anchor), [anchor])
-  const gridRef = useRef<HTMLDivElement>(null)
-  const [geom, setGeom] = useState<MonthGeom | null>(null)
   const month = monthOf(anchor)
+  const dir = useDirection('month', dates[0])
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [cellHeight, setCellHeight] = useState(0)
 
   useLayoutEffect(() => {
     const el = gridRef.current
     if (!el) return
-    const measure = () => {
-      const rect = el.getBoundingClientRect()
-      const next = {
-        left: rect.left,
-        top: rect.top,
-        cellW: rect.width / 7,
-        cellH: rect.height / 6,
-        dates,
-      }
-      setGeom(next)
-      setMonthGeom(next)
-    }
+    const measure = () => setCellHeight(el.clientHeight / 6)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
-    return () => {
-      observer.disconnect()
-      setMonthGeom(null)
-    }
-  }, [dates])
-
-  useEffect(() => {
-    const down = (e: PointerEvent) => {
-      if (gestureActive()) return
-      if (!useStore.getState().monthOverlayDate) return
-      const target = e.target
-      if (!(target instanceof Node)) return
-      if (document.getElementById('b11-overlay')?.contains(target)) return
-      closeMonth()
-    }
-    window.addEventListener('pointerdown', down)
-    return () => window.removeEventListener('pointerdown', down)
+    return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    return () => closeMonth()
-  }, [])
-
-  // After the geometry measure above, so the slide's transform never skews it.
-  const rootRef = useRef<HTMLDivElement>(null)
-  useStepMotion(rootRef, 'month', anchor)
+  useEffect(() => closeMonth, [])
 
   return (
-    <div className={styles.month} ref={rootRef}>
+    <div className={styles.month}>
       <div className={styles.heads}>
-        {HEADS.map((index) => (
-          <div key={index}>{weekdayShort(dates[index] ?? dates[0])}</div>
+        {dates.slice(0, 7).map((date) => (
+          <div key={weekdayShort(date)}>{weekdayShort(date)}</div>
         ))}
       </div>
-      <div
-        className={styles.grid}
-        ref={gridRef}
-        data-step=""
-        onPointerMove={(e) => {
-          if (gestureActive()) return
-          monthMove(e.clientX, e.clientY, false)
-        }}
-      >
-        {dates.map((date) => (
-          <MonthCell key={date} date={date} cellH={geom?.cellH ?? 0} inMonth={monthOf(date) === month} />
-        ))}
+      <div className={styles.grid} ref={gridRef}>
+        <Pager id={dates[0]} dir={dir} className={styles.page}>
+          {dates.map((date) => (
+            <MonthCell key={date} date={date} height={cellHeight} inMonth={monthOf(date) === month} />
+          ))}
+        </Pager>
       </div>
-      {open ? <MonthOverlay date={open} geom={geom} /> : null}
+      <AnimatePresence>{open ? <DayPeek key={open} date={open} /> : null}</AnimatePresence>
     </div>
   )
 }

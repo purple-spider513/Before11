@@ -1,0 +1,47 @@
+.peek {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-grid);
+  border: 1px solid var(--line-overlay);
+  border-radius: var(--radius-float);
+  box-shadow: var(--float-shadow);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h2 {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  max-height: 104px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.plane { display: flex; height: 1536px; }
+.columns { position: relative; flex: 1; min-width: 0; display: flex; }
