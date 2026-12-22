@@ -1,0 +1,7 @@
+{
+  "uuid": "before11-tracker@before11",
+  "name": "Before11 time tracker",
+  "description": "Records the focused app and window title on this computer for Before11's time log. Nothing is sent anywhere.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/purple-spider513/Before11"
+}

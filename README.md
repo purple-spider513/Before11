@@ -8,6 +8,29 @@ The calendar also has a time log: beside today's plan (and past days in the Day 
 
 The log syncs through its own table. On an existing project, run `supabase/time_entries.sql` once in the Supabase SQL editor; until then entries stay on the computer they were typed on.
 
+## Linux app
+
+`desktop/` wraps the same web app in an Electron window, so it has the same features, account and data, and UI changes reach it without extra work. It is built for Fedora (`.rpm`), plus an AppImage that runs on other distros.
+
+To get it, open the latest **Desktop app** run under the repository's Actions tab, download the `before11-linux` file, unzip it, and run:
+
+```bash
+sudo dnf install ./Before11-*.rpm
+```
+
+The app holds its own copy of the web app, so install the newer file to get new changes. The website updates by itself.
+
+To build it yourself (needs `rpm-build` for the `.rpm`):
+
+```bash
+npm install
+cd desktop && npm install
+npm start          # run it
+npm run dist       # build into desktop/release/
+```
+
+It can also track what you use and draw it as a green and red strip beside the plan. See [desktop/tracker](desktop/tracker/README.md).
+
 ## Run it locally
 
 ```bash
