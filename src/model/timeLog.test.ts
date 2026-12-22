@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryId, shownEntry, slotStart, slotToRemind, type EntrySource, type TimeEntry } from './timeLog.ts'
+import { entryId, shownEntry, slotStart, slotToRemind, usedIn, type EntrySource, type TimeEntry } from './timeLog.ts'
 
 function entry(start: number, source: EntrySource, text: string): TimeEntry {
   const date = '2026-03-02'
@@ -28,6 +28,15 @@ describe('time log', () => {
     expect(slotToRemind({}, '2026-03-02', 630)).toBe(600)
     expect(slotToRemind({}, '2026-03-02', 636)).toBeNull()
     expect(slotToRemind(byId(entry(600, 'typed', 'x')), '2026-03-02', 630)).toBeNull()
+  })
+
+  it('adds up what was used within one slot', () => {
+    const spans = [
+      { id: 'a', start: 590, end: 605 },
+      { id: 'b', start: 605, end: 620 },
+      { id: 'a', start: 620, end: 640 },
+    ]
+    expect(usedIn(spans, 600).map((s) => [s.id, s.minutes])).toEqual([['a', 15], ['b', 15]])
   })
 
   it('stays quiet overnight', () => {

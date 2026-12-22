@@ -12,6 +12,8 @@ export function useTrackedSlots(_date: DateStr): Readonly<Record<number, string>
 
 /** A run of tracked minutes with one verdict. `good` is time well spent, `bad` is not, null is unmarked. */
 export interface TrackedSpan {
+  /** The same video or app always has the same id. */
+  id: string
   /** Minutes from midnight. `end` is exclusive. */
   start: number
   end: number
@@ -26,3 +28,6 @@ const NO_SPANS: readonly TrackedSpan[] = []
 export function useTrackedStrip(_date: DateStr): readonly TrackedSpan[] {
   return NO_SPANS
 }
+
+/** The person's own call on one video or app. It outranks the automatic label, everywhere that id appears. */
+export function setTrackedVerdict(_date: DateStr, _id: string, _verdict: 'good' | 'bad'): void {}

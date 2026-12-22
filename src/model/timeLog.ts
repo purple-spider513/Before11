@@ -56,3 +56,17 @@ export function slotToRemind(
   if (start < REMIND_FROM || start >= REMIND_TO) return null
   return shownEntry(entries, date, start) ? null : start
 }
+
+/** The videos and apps tracked in the slot starting at `start`, each once, longest first. */
+export function usedIn<T extends { id: string; start: number; end: number }>(
+  spans: readonly T[],
+  start: number,
+): (T & { minutes: number })[] {
+  const found = new Map<string, T & { minutes: number }>()
+  for (const span of spans) {
+    const minutes = Math.min(span.end, start + SLOT_MINUTES) - Math.max(span.start, start)
+    if (minutes <= 0) continue
+    found.set(span.id, { ...span, minutes: minutes + (found.get(span.id)?.minutes ?? 0) })
+  }
+  return [...found.values()].sort((a, b) => b.minutes - a.minutes)
+}
