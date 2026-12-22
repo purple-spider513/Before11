@@ -57,11 +57,20 @@ export function BlockPopover({
   const closed = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  function untouched(): boolean {
+    const current = useStore.getState().sessions[sessionId]
+    return isNew && !title.trim() && !current?.workItemId && current?.repeat === 'none' && current.color === 'slate'
+  }
+  /** Closing keeps what was changed. A new block with nothing filled in is dropped. */
   function close(keep: boolean) {
     if (closed.current) return
     closed.current = true
-    if (isNew && !keep) discardNew(sessionId)
+    if (isNew && (!keep || untouched())) discardNew(sessionId)
     else commitPlainClose(sessionId, before)
+  }
+  function save() {
+    closed.current = true
+    commitPlainClose(sessionId, before)
   }
   const closeRef = useRef(close)
   closeRef.current = close
@@ -69,7 +78,9 @@ export function BlockPopover({
   useEffect(() => {
     const mine = (keep: boolean) => closeRef.current(keep)
     closeOpen = mine
-    inputRef.current?.focus({ preventScroll: true })
+    // A new block is ready for its name. For an old one the panel takes focus, so Delete removes the block.
+    const start = isNew ? inputRef.current : document.querySelector<HTMLElement>('[data-popover]')
+    start?.focus({ preventScroll: true })
     return () => {
       if (closeOpen === mine) closeOpen = null
     }
@@ -98,17 +109,24 @@ export function BlockPopover({
       anchor={() =>
         layoutBox(blockElement(sessionId, date) ?? document.querySelector<HTMLElement>(`[data-chip="${sessionId}"]`))
       }
-      onDismiss={() => closeRef.current(true)}
+      onDismiss={(target) => {
+        // Pressing the new block itself may be the start of moving or resizing it, so it stays.
+        if (isNew && blockElement(sessionId, date)?.contains(target)) save()
+        else closeRef.current(true)
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
+          e.stopPropagation()
+          close(false)
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && !e.repeat && !title && untouched()) {
+          e.preventDefault()
           e.stopPropagation()
           close(false)
         } else if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
           e.stopPropagation()
           // Enter keeps the block even if it has no name.
           if (isNew && !title.trim()) patchPlain(sessionId, { title: 'Busy' })
-          closed.current = true
-          commitPlainClose(sessionId, before)
+          save()
           clearSelection()
         }
       }}

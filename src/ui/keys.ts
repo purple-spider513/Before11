@@ -65,11 +65,14 @@ export function useKeys(): void {
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      const inPanel = e.target instanceof Element && e.target.closest('[role="dialog"], form')
-      const { selection, sessions } = useStore.getState()
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selection && !inPanel) {
+      const target = e.target instanceof Element ? e.target : null
+      const inPanel = target?.closest('[role="dialog"], form') && !target.matches('[data-popover]')
+      const { selection, sessions, popover } = useStore.getState()
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selection && (!inPanel || popover?.kind === 'block')) {
         e.preventDefault()
-        deleteSelected()
+        // A block that was only just made has nothing saved to delete.
+        if (popover?.kind === 'block' && popover.isNew) closeBlockPopover(false)
+        else deleteSelected()
         return
       }
       if (e.key === 'Enter' && e.target instanceof HTMLElement && !inPanel) {
