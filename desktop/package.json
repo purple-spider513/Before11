@@ -1,0 +1,47 @@
+{
+  "name": "before11-desktop",
+  "productName": "Before11",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Before11 planner for the Linux desktop",
+  "homepage": "https://github.com/purple-spider513/Before11",
+  "author": "purple-spider513 <purple-spider513@users.noreply.github.com>",
+  "type": "module",
+  "main": "main.mjs",
+  "desktopName": "before11.desktop",
+  "scripts": {
+    "web": "cd .. && vite build --mode desktop --outDir desktop/app --emptyOutDir",
+    "start": "npm run web && electron .",
+    "dist": "npm run web && electron-builder --linux --publish never"
+  },
+  "build": {
+    "appId": "io.github.purple_spider513.before11",
+    "files": [
+      "main.mjs",
+      "preload.cjs",
+      "app/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": [
+        "rpm",
+        "AppImage"
+      ],
+      "category": "Office",
+      "executableName": "before11",
+      "icon": "build/icon.png",
+      "artifactName": "Before11-${version}-${arch}.${ext}",
+      "syncDesktopName": true
+    },
+    "rpm": {
+      "fpm": ["--rpm-rpmbuild-define=_build_id_links none"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

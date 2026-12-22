@@ -4,6 +4,27 @@ A personal planner for getting everything done before 11 PM. Jot down homework, 
 
 It runs in the browser at **https://purple-spider513.github.io/Before11/**, so it works on the home computer and the school Chromebook, and the two stay in sync.
 
+## Linux app
+
+`desktop/` wraps the same web app in an Electron window, so it has the same features, account and data, and UI changes reach it without extra work. It is built for Fedora (`.rpm`), plus an AppImage that runs on other distros.
+
+To get it, open the latest **Desktop app** run under the repository's Actions tab, download the `before11-linux` file, unzip it, and run:
+
+```bash
+sudo dnf install ./Before11-*.rpm
+```
+
+The app holds its own copy of the web app, so install the newer file to get new changes. The website updates by itself.
+
+To build it yourself (needs `rpm-build` for the `.rpm`):
+
+```bash
+npm install
+cd desktop && npm install
+npm start          # run it
+npm run dist       # build into desktop/release/
+```
+
 ## Run it locally
 
 ```bash

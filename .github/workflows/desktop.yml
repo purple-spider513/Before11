@@ -1,0 +1,44 @@
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+    paths: &app-paths
+      - 'desktop/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package-lock.json'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths: *app-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      # A higher version each time, so installing a newer build upgrades the old one.
+      - run: npm version "0.1.${{ github.run_number }}" --no-git-tag-version
+        working-directory: desktop
+      - run: npm run dist
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: before11-linux
+          path: |
+            desktop/release/*.rpm
+            desktop/release/*.AppImage
+          if-no-files-found: error
