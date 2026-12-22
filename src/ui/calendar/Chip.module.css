@@ -1,0 +1,49 @@
+.chip {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 22px;
+  padding: 0 6px 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 34%, var(--bg-grid));
+  color: var(--text-on-fill);
+  font-size: 11px;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.chip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--c);
+}
+
+/* A test is a fixed fact about the day, so it is the only solid chip. */
+.exam {
+  background: var(--c);
+  font-weight: 600;
+}
+
+.exam:hover { background: color-mix(in srgb, var(--c) 88%, white); }
+
+/* Planned for the day with no time yet: an outline waiting to be filled. */
+.loose {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--c);
+  cursor: grab;
+  touch-action: none;
+}
+
+.loose::before { display: none; }
+.loose:hover { background: color-mix(in srgb, var(--c) 20%, transparent); }
+.hidden { visibility: hidden; }

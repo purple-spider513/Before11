@@ -1,0 +1,21 @@
+.gutter {
+  position: relative;
+  flex: none;
+  width: var(--gutter-w);
+}
+
+.hour {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.deadline {
+  color: var(--deadline);
+  font-weight: 650;
+}

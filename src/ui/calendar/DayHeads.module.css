@@ -1,0 +1,31 @@
+.cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+}
+
+.num {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 12px;
+  color: var(--text-1);
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.cell:enabled:hover .num:not(.today) { background: var(--bg-control-hover); }
+
+.today {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

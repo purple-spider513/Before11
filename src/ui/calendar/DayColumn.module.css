@@ -1,0 +1,64 @@
+.col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 1536px;
+  border-left: 1px solid var(--line);
+  background-image: linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px);
+  background-size: 100% 64px;
+}
+
+/* Today's column is lifted a touch so the eye lands on it. */
+.today { background-color: rgba(255, 255, 255, 0.022); }
+
+/* 11 PM: the deadline the app is named after. Everything after it is shaded as too late. */
+.late {
+  position: absolute;
+  inset: 0;
+  border-top: 1px dashed rgba(242, 181, 68, 0.55);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--deadline-shade) 0,
+    var(--deadline-shade) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+  pointer-events: none;
+}
+
+.slot {
+  position: absolute;
+  z-index: 0;
+  padding: 2px 8px;
+  border: 1.5px solid var(--c);
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: var(--text-1);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.now {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}

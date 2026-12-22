@@ -21,14 +21,14 @@ export interface State {
   anchor: DateStr
   listCollapsed: boolean
   selection: { kind: 'session'; sessionId: string; date: DateStr } | null
-  armed: { kind: 'workItem'; workItemId: string } | { kind: 'chip'; sessionId: string } | null
-  firstClick: { date: DateStr; minute: number } | null
+  /** A list item picked up with its Plan button, waiting for a click on the calendar. */
+  armed: { workItemId: string } | null
   editingWorkItemId: string | null
   addOpen: boolean
-  coursesOpen: boolean
+  panel: 'tasks' | 'courses'
   popover:
-    | { kind: 'plain'; sessionId: string; date: DateStr; isNew: boolean }
-    | { kind: 'overflow'; date: DateStr; ids: string[] }
+    | { kind: 'block'; sessionId: string; date: DateStr; isNew: boolean; quick: boolean }
+    | { kind: 'overflow'; date: DateStr; ids: string[]; besideId: string }
     | null
   monthOverlayDate: DateStr | null
   toast: { id: number; text: string } | null
@@ -53,10 +53,9 @@ export const useStore = create<State>(() => ({
   listCollapsed: loadListCollapsed(),
   selection: null,
   armed: null,
-  firstClick: null,
   editingWorkItemId: null,
   addOpen: false,
-  coursesOpen: false,
+  panel: 'tasks',
   popover: null,
   monthOverlayDate: null,
   toast: null,

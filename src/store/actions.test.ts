@@ -1,7 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { groupUnfinished } from '../model/list.ts'
 import type { Course } from '../model/types.ts'
-import { addCourse, completeWorkItem, createLinked, parseEstimate, saveEdit, submitAdd } from './actions.ts'
+import {
+  addCourse,
+  completeWorkItem,
+  createLinked,
+  createPlain,
+  deleteCourse,
+  discardNew,
+  parseEstimate,
+  saveEdit,
+  submitAdd,
+  undo,
+  updateCourse,
+} from './actions.ts'
 import { useStore } from './store.ts'
 
 const today = '2026-10-15'
@@ -246,14 +258,47 @@ describe('task work items', () => {
 
 describe('courses and estimates', () => {
   it('adds a course with the next palette color and rejects a duplicate name', () => {
-    expect(addCourse('Multivariable and Vector Calculus')).toBe(true)
+    expect(addCourse('Multivariable and Vector Calculus')).not.toBeNull()
     const first = Object.values(useStore.getState().courses)[0]
     expect(first).toMatchObject({ name: 'Multivariable and Vector Calculus', color: 'violet' })
-    expect(addCourse('multivariable and vector calculus')).toBe(false)
+    expect(addCourse('multivariable and vector calculus')).toBeNull()
     expect(Object.values(useStore.getState().courses)).toHaveLength(1)
-    expect(addCourse('English')).toBe(true)
+    expect(addCourse('English')).not.toBeNull()
     const english = Object.values(useStore.getState().courses).find((course) => course.name === 'English')
     expect(english?.color).toBe('blue')
+  })
+
+  it('renames and recolors a course, but not to a name another course has', () => {
+    const calc = addCourse('Calc')!
+    addCourse('English')
+    expect(updateCourse(calc.id, { name: 'AP Calc BC', color: 'pink' })).toBe(true)
+    expect(useStore.getState().courses[calc.id]).toMatchObject({ name: 'AP Calc BC', color: 'pink' })
+    expect(updateCourse(calc.id, { name: 'english' })).toBe(false)
+    expect(updateCourse(calc.id, { name: '  ' })).toBe(false)
+    expect(useStore.getState().courses[calc.id].name).toBe('AP Calc BC')
+    undo()
+    expect(useStore.getState().courses[calc.id]).toMatchObject({ name: 'Calc', color: 'violet' })
+  })
+
+  it('deletes only a course nothing uses, even finished work', () => {
+    const calc = addCourse('Calc')!
+    submitAdd({ kind: 'homework', title: 'Set 4', date: today, course: calc, estimate: null, importance: null })
+    const item = Object.values(useStore.getState().workItems)[0]
+    completeWorkItem(item.id)
+    expect(deleteCourse(calc.id)).toBe(false)
+    const spare = addCourse('Spare')!
+    expect(deleteCourse(spare.id)).toBe(true)
+    expect(Object.keys(useStore.getState().courses)).toEqual([calc.id])
+    undo()
+    expect(useStore.getState().courses[spare.id].name).toBe('Spare')
+  })
+
+  it('drops a new block without leaving anything behind', () => {
+    const id = createPlain({ date: today, start: 600, end: 660, quick: true })
+    expect(useStore.getState().sessions[id]).toBeDefined()
+    discardNew(id)
+    expect(useStore.getState().sessions).toEqual({})
+    expect(useStore.getState().popover).toBeNull()
   })
 
   it('rounds how long to a 5-minute step between 5 and 1440', () => {

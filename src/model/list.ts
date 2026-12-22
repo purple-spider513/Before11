@@ -125,6 +125,12 @@ export function plannedMinutes(
   return total
 }
 
+/** How long a new block for this work should be: what is left of its estimate, or an hour. */
+export function planSpan(item: WorkItem, planned: number): number {
+  const left = (item.estimateMinutes ?? 0) - planned
+  return left > 0 ? Math.min(240, Math.max(15, Math.round(left / 5) * 5)) : 60
+}
+
 export function tomorrowCount(items: readonly WorkItem[], today: DateStr): number {
   const next = addDays(today, 1)
   let n = 0
@@ -167,13 +173,10 @@ function kindPrefix(kind: WorkKind): string {
   }
 }
 
-/** Date text on a row. Exams and tasks carry a kind prefix. Overdue includes " · overdue". */
+/** Date text on a row. Exams and tasks carry a kind prefix. The list marks overdue dates itself. */
 export function rowDateText(item: WorkItem, today: DateStr): string {
   const prefix = kindPrefix(item.kind)
   if (item.date == null) return `${prefix}No date`
-  if (item.date < today) {
-    return `${prefix}${weekdayShort(item.date)}, ${monthShort(item.date)} ${dayOf(item.date)} · overdue`
-  }
   if (item.date === today) return `${prefix}Today`
   if (item.date === addDays(today, 1)) return `${prefix}Tomorrow`
   const base = `${weekdayShort(item.date)}, ${monthShort(item.date)} ${dayOf(item.date)}`

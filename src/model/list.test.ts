@@ -76,8 +76,8 @@ describe('groupUnfinished', () => {
   })
 
   it('formats row dates', () => {
-    expect(rowDateText(items[0], today)).toBe('Mon, Sep 21 · overdue')
-    expect(rowDateText(items[1], today)).toBe('Exam · Tue, Sep 22 · overdue')
+    expect(rowDateText(items[0], today)).toBe('Mon, Sep 21')
+    expect(rowDateText(items[1], today)).toBe('Exam · Tue, Sep 22')
     expect(rowDateText(items[2], today)).toBe('Today')
     expect(rowDateText(items[4], today)).toBe('Tomorrow')
     expect(rowDateText(item({ id: 'x', title: 'Final', date: '2027-01-08', courseId: 'math', kind: 'exam' }), today)).toBe(

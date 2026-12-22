@@ -1,0 +1,74 @@
+.head {
+  display: flex;
+  align-items: center;
+  padding: 10px 8px 0 14px;
+}
+
+.when {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.when strong { font-size: 14px; font-weight: 600; }
+.when span { font-size: 12px; line-height: 16px; color: var(--text-2); }
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 14px 14px;
+}
+
+.list {
+  max-height: 140px;
+  margin: -6px -8px;
+  overflow-y: auto;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+
+.choice:hover { background: var(--hover); }
+
+.choice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choiceTitle { flex: 1; min-width: 0; }
+.choiceCourse { flex: none; max-width: 90px; font-size: 12px; color: var(--text-3); }
+
+.work {
+  position: relative;
+  padding: 10px 12px 10px 16px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 30%, var(--bg-grid));
+  overflow: hidden;
+}
+
+.work::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--c);
+}
+
+.workTitle { font-size: 14px; font-weight: 600; user-select: text; }
+.workMeta { display: flex; gap: 10px; font-size: 12px; line-height: 18px; color: rgba(255, 255, 255, 0.75); }
+.actions { display: flex; gap: 6px; }
+.more { padding: 6px; }
+.choiceTime { flex: none; font-size: 12px; color: var(--text-2); }

@@ -1,0 +1,40 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--deadline-soft);
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: background-color var(--dur-slow) var(--ease);
+}
+
+.wrap b { color: var(--deadline); font-weight: 650; }
+
+.mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--deadline);
+}
+
+.due {
+  padding-left: 9px;
+  border-left: 1px solid rgba(242, 181, 68, 0.25);
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+/* Within 90 minutes of 11 the mark breathes, once every two seconds. */
+.urgent .mark { animation: breathe 2s ease-in-out infinite; }
+
+.late { background: rgba(224, 90, 106, 0.12); }
+.late .mark { background: var(--overdue); }
+.late .due { border-left-color: rgba(224, 90, 106, 0.3); color: var(--overdue); }
+
+@keyframes breathe {
+  50% { opacity: 0.45; transform: scale(0.8); }
+}

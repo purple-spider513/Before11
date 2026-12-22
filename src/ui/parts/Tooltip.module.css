@@ -1,0 +1,22 @@
+.above,
+.below {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.below { transform: translate(-50%, 0); }
+
+.tip {
+  width: max-content;
+  max-width: 280px;
+  padding: 5px 9px;
+  border-radius: var(--radius-control);
+  background: var(--bg-toast);
+  border: 1px solid var(--line-strong);
+  color: var(--text-1);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre-line;
+}

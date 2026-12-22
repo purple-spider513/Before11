@@ -1,0 +1,66 @@
+.layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  pointer-events: none;
+  container-type: size;
+  will-change: transform, width, height;
+}
+
+.copy {
+  position: relative;
+  height: 100%;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--c) 52%, var(--bg-grid));
+  color: var(--text-on-fill);
+  overflow: hidden;
+  transition: transform var(--dur-slow) var(--ease), box-shadow var(--dur-slow) var(--ease),
+    background-color var(--dur-slow) var(--ease);
+}
+
+.copy::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--c);
+}
+
+.lifted {
+  transform: scale(1.025);
+  box-shadow: var(--lift-shadow);
+}
+
+/* Settling: it comes back down to the calendar's own look as it reaches its place. */
+.layer[data-landing] .copy {
+  transform: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--c) 34%, var(--bg-grid));
+}
+
+.name,
+.line {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name { font-weight: 600; }
+
+/* Too short for two lines: everything goes on one. */
+@container (max-height: 38px) {
+  .copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 0;
+  }
+
+  .name { min-width: 30%; }
+}

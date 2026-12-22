@@ -1,59 +1,90 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { useEffect } from 'react'
 import { tomorrowCount } from '../model/list.ts'
 import { useStore } from '../store/store.ts'
-import { ExitHost } from './ExitHost.tsx'
-import { Header } from './Header.tsx'
 import { SignIn } from './SignIn.tsx'
 import { Toast } from './Toast.tsx'
-import { Tooltip } from './Tooltip.tsx'
-import { OverflowPopover } from './grid/OverflowPopover.tsx'
-import { PlainPopover } from './grid/PlainPopover.tsx'
-import { TimeGrid } from './grid/TimeGrid.tsx'
-import { bindGhost } from './grid/gesture/controller.ts'
+import { BlockPopover } from './calendar/BlockPopover.tsx'
+import { OverflowPopover } from './calendar/OverflowPopover.tsx'
+import { TimeGrid } from './calendar/TimeGrid.tsx'
+import { DragLayer } from './drag/DragLayer.tsx'
+import { leaveGrid } from './drag/controller.ts'
+import { Header } from './header/Header.tsx'
 import { useKeys } from './keys.ts'
-import { UnfinishedList } from './list/UnfinishedList.tsx'
 import { MonthView } from './month/MonthView.tsx'
+import { quick } from './motion.ts'
+import { Tooltip } from './parts/Tooltip.tsx'
+import { Sidebar } from './sidebar/Sidebar.tsx'
 import styles from './App.module.css'
 
 export function App() {
+  const signedIn = useStore((s) => s.user !== null)
+  const reduced = useReducedMotion() ?? false
+  useTitle()
+  return (
+    <MotionConfig skipAnimations={reduced}>
+      {signedIn ? <Planner /> : <SignIn />}
+      <Tooltip />
+    </MotionConfig>
+  )
+}
+
+function Planner() {
   useKeys()
-  const collapsed = useStore((s) => s.listCollapsed)
-  const user = useStore((s) => s.user)
-  const view = useStore((s) => s.view)
-  const items = useStore((s) => s.workItems)
-  const today = useStore((s) => s.today)
+  const month = useStore((s) => s.view === 'month')
   const popover = useStore((s) => s.popover)
-  const ghostRef = useRef<HTMLDivElement>(null)
+  const armed = useStore((s) => s.armed !== null)
 
   useEffect(() => {
-    const count = tomorrowCount(Object.values(items), today)
-    document.title = count > 0 ? `Before11 (${count} due tomorrow)` : 'Before11'
-    return () => {
-      document.title = 'Before11'
-    }
-  }, [items, today])
-
-  useLayoutEffect(() => {
-    if (ghostRef.current) ghostRef.current.hidden = true
-    bindGhost(ghostRef.current)
-    return () => bindGhost(null)
-  }, [])
+    if (!armed) leaveGrid()
+  }, [armed])
 
   return (
     <div className={styles.app}>
       <Header />
-      <div className={collapsed ? styles.closed : styles.open}>
-        {collapsed ? null : <aside className={styles.list}>{user ? <UnfinishedList /> : <SignIn />}</aside>}
-        <div className={styles.cal}>{user ? view === 'month' ? <MonthView /> : <TimeGrid /> : null}</div>
+      <div className={styles.main}>
+        <Sidebar />
+        <main className={styles.calendar}>
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={month ? 'month' : 'time'}
+              className={styles.view}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, pointerEvents: 'none' }}
+              transition={quick}
+            >
+              {month ? <MonthView /> : <TimeGrid />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
+      <AnimatePresence>
+        {popover?.kind === 'block' ? (
+          <BlockPopover
+            key={popover.sessionId}
+            sessionId={popover.sessionId}
+            date={popover.date}
+            isNew={popover.isNew}
+            quick={popover.quick}
+          />
+        ) : popover ? (
+          <OverflowPopover key="more" date={popover.date} ids={popover.ids} besideId={popover.besideId} />
+        ) : null}
+      </AnimatePresence>
       <Toast />
-      <ExitHost />
-      <Tooltip />
-      {popover?.kind === 'plain' ? (
-        <PlainPopover sessionId={popover.sessionId} date={popover.date} isNew={popover.isNew} />
-      ) : null}
-      {popover?.kind === 'overflow' ? <OverflowPopover date={popover.date} ids={popover.ids} /> : null}
-      <div ref={ghostRef} className={styles.ghost} />
+      <DragLayer />
     </div>
   )
+}
+
+/** Tomorrow's count in the tab title, so it is visible from another tab. */
+function useTitle(): void {
+  const count = useStore((s) => tomorrowCount(Object.values(s.workItems), s.today))
+  useEffect(() => {
+    document.title = count > 0 ? `Before11 (${count} due tomorrow)` : 'Before11'
+    return () => {
+      document.title = 'Before11'
+    }
+  }, [count])
 }

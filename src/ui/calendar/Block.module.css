@@ -1,0 +1,105 @@
+/* A solid edge in the course color over a dim tint of it. The floating copy uses the same look. */
+.block {
+  --tint: 34%;
+  position: absolute;
+  z-index: 1;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--c) var(--tint), var(--bg-grid));
+  color: var(--text-on-fill);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  transition: left var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), top var(--dur-slow) var(--ease),
+    height var(--dur-slow) var(--ease), background-color var(--dur-slow) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--c);
+  transition: background-color var(--dur-slow) var(--ease);
+}
+
+.block:hover { --tint: 42%; }
+
+.block:focus-visible,
+.selected {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--bg-grid), 0 0 0 3.5px var(--accent);
+  z-index: 2;
+}
+
+.raised { z-index: 4; }
+
+/* Its floating copy is in the air. It jumps to its new place unseen, ready for the copy to land. */
+.hidden {
+  visibility: hidden;
+  transition: none;
+}
+
+.done { --tint: 18%; color: var(--text-2); }
+.done .line { text-decoration: line-through; }
+
+.line {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.short { padding-block: 1px; }
+.short .line { font-size: 11px; }
+
+.handleTop,
+.handleBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: min(7px, 30%);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.handleTop { top: 0; }
+.handleBottom { bottom: 0; }
+
+.handleTop::after,
+.handleBottom::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 20px;
+  height: 2px;
+  margin-left: -10px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.handleTop::after { top: 2px; }
+.handleBottom::after { bottom: 2px; }
+.handleTop:hover::after,
+.handleBottom:hover::after { opacity: 1; }
+
+.more {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.more:hover { background: rgba(0, 0, 0, 0.7); }
