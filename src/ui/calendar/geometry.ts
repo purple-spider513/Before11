@@ -35,11 +35,20 @@ export function dayIndexFromPointer(clientX: number, columnsLeft: number, colW: 
 /**
  * Where a moved block starts, in minutes after midnight of the column under the pointer.
  * `grab` is how far below the block's top the pointer picked it up, so the block keeps
- * its place under the pointer. Snaps to 5 minutes and keeps the block on that day.
+ * its place under the pointer. Snaps to `step` minutes and keeps the block on that day.
  */
-export function moveStart(pointerMinute: number, grab: number, span: number): number {
-  const maxStart = Math.min(1435, 2880 - span)
-  return Math.max(0, Math.min(maxStart, Math.round((pointerMinute - grab) / 5) * 5))
+export function moveStart(pointerMinute: number, grab: number, span: number, step: number, home?: number): number {
+  const maxStart = Math.min(1440 - step, 2880 - span)
+  return snapNear(pointerMinute - grab, step, home, 0, Math.max(maxStart, Math.min(home ?? 0, 2880 - span)))
+}
+
+/**
+ * Rounds to `step` minutes, within limits. `home` is the time the edge had when it was picked up.
+ * It counts as a stop too, so moving a 5:05 block to another day doesn't shift it to 5:00.
+ */
+export function snapNear(minute: number, step: number, home: number | undefined, min: number, max: number): number {
+  const to = home !== undefined && Math.abs(minute - home) < step / 2 ? home : Math.round(minute / step) * step
+  return Math.min(max, Math.max(min, to))
 }
 
 /** The block's top in the pressed column: a continuation (the part after midnight) starts a day earlier. */
