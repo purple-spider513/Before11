@@ -82,16 +82,19 @@ function TrackingRow({ tracker }: { tracker: Tracker }) {
     void Promise.resolve(tracker.getTracking()).then(setOn)
   }, [tracker])
   return (
-    <label className={styles.row}>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => {
-          setOn(e.target.checked)
-          void tracker.setTracking(e.target.checked)
-        }}
-      />
-      Track what I use
-    </label>
+    <>
+      <label className={styles.row}>
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked)
+            void tracker.setTracking(e.target.checked)
+          }}
+        />
+        Track what I use
+      </label>
+      {on ? <p className={styles.note}>The first time, log out and back in before anything records.</p> : null}
+    </>
   )
 }
