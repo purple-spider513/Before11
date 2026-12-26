@@ -75,29 +75,16 @@ export interface Run {
   /** Full days in a row up to today. Today doesn't end it until it is over, and free days don't either. */
   current: number
   best: number
-  /** The full days, and the free days lying between two of them, so a run draws unbroken. */
-  chain: Set<DateStr>
 }
 
 export function runs(habits: readonly Habit[], today: DateStr): Run {
   const first = habits.flatMap((habit) => habit.done.slice(0, 1)).sort()[0]
-  const chain = new Set<DateStr>()
   let current = 0
   let best = 0
-  let free: DateStr[] = []
   for (let date = first ?? today; date <= today; date = addDays(date, 1)) {
     const { state } = dayState(habits, date)
-    if (state === 'full') {
-      if (current) for (const day of free) chain.add(day)
-      chain.add(date)
-      free = []
-      current++
-      best = Math.max(best, current)
-    } else if (state === 'free') free.push(date)
-    else if (date !== today) {
-      current = 0
-      free = []
-    }
+    if (state === 'full') best = Math.max(best, ++current)
+    else if (state !== 'free' && date !== today) current = 0
   }
-  return { current, best, chain }
+  return { current, best }
 }

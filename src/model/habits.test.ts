@@ -66,8 +66,6 @@ describe('habits', () => {
     const list = [habit(WEEKDAYS, ['2026-10-07', '2026-10-09', '2026-10-12', '2026-10-13', '2026-10-14'])]
     const run = runs(list, today)
     expect([run.current, run.best]).toEqual([4, 4])
-    expect(run.chain.has('2026-10-10')).toBe(true)
-    expect(run.chain.has('2026-10-08')).toBe(false)
     expect(runs([], today).current).toBe(0)
   })
 })

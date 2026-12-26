@@ -1,19 +1,17 @@
 import { AnimatePresence } from 'motion/react'
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { addDays, dayOf, diffDays, monthLong, monthShort, weekdayIndex, weekdayLong, weekdayShort, ymd } from '../../model/dates.ts'
-import { bestStreak, dayState, isHabitDay, runs, type Run } from '../../model/habits.ts'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { addDays, dayOf, diffDays, monthShort, weekdayLong, weekdayShort, ymd } from '../../model/dates.ts'
+import { bestStreak, dayState, isHabitDay, runs, streak, type Run } from '../../model/habits.ts'
 import type { DateStr, Habit } from '../../model/types.ts'
 import { addHabit, deleteHabit, toggleHabit, trimName, updateHabit } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { Popover } from '../parts/Popover.tsx'
+import { Heatmap } from './Heatmap.tsx'
 import styles from './HabitsScreen.module.css'
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
-
 /**
- * A year on one wall. A day fills in when everything meant for it was done, and full days back to
- * back join into a chain, so there is something to keep going. The list beside it is for one day:
- * today, or a past day picked from the calendar.
+ * The year as heatmaps: one for all habits together, darker to brighter as more of the day got done,
+ * then one for each habit. The list beside them is for one day: today, or a past day picked from the top map.
  */
 export function HabitsScreen() {
   const habits = useStore((s) => s.habits)
@@ -21,16 +19,15 @@ export function HabitsScreen() {
   const today = useStore((s) => s.today)
   const rows = useMemo(() => Object.values(habits).sort((a, b) => a.createdAt - b.createdAt), [habits])
   const [picked, setPicked] = useState<DateStr | null>(null)
-  const [focus, setFocus] = useState<string | null>(null)
-  const focused = rows.find((habit) => habit.id === focus)
-  const shown = useMemo(() => (focused ? [focused] : rows), [focused, rows])
-  const run = useMemo(() => runs(shown, today), [shown, today])
+  const run = useMemo(() => runs(rows, today), [rows, today])
   const day = picked ?? today
+  const inYear = (habit: Habit) => habit.done.filter((date) => date.startsWith(`${year}-`)).length
+  const total = rows.reduce((sum, habit) => sum + inYear(habit), 0)
 
   return (
     <div className={styles.screen}>
       <aside className={styles.side}>
-        <Score run={run} shown={shown} year={year} today={today} />
+        <Score run={run} shown={rows} year={year} today={today} />
         <div className={styles.dayHead}>
           <h2>{day === today ? 'Today' : `${weekdayLong(day)}, ${monthShort(day)} ${dayOf(day)}`}</h2>
           {day !== today ? (
@@ -40,27 +37,53 @@ export function HabitsScreen() {
           ) : null}
         </div>
         {rows.map((habit) => (
-          <Row
-            key={habit.id}
-            habit={habit}
-            day={day}
-            focused={habit.id === focus}
-            onFocus={() => setFocus(habit.id === focus ? null : habit.id)}
-          />
+          <Row key={habit.id} habit={habit} day={day} />
         ))}
         <AddHabit empty={rows.length === 0} />
       </aside>
-      <div className={styles.year}>
-        {MONTHS.map((month) => (
-          <Month
-            key={month}
-            first={ymd(year, month, 1)}
-            habits={shown}
-            chain={run.chain}
+      <div className={styles.maps}>
+        <section className={styles.map} aria-label="All habits">
+          <header>
+            <h3>All habits</h3>
+            <span className="nums">
+              {total} {total === 1 ? 'check-in' : 'check-ins'} in {year}
+            </span>
+          </header>
+          <Heatmap
+            year={year}
             today={today}
             picked={day}
             onPick={(date) => setPicked(date === today ? null : date)}
+            cell={(date) => {
+              const { state, done, due } = dayState(rows, date)
+              const level = state === 'full' ? 4 : done ? Math.max(1, Math.min(3, Math.ceil((done / Math.max(1, due)) * 3))) : 0
+              return { level, text: `${done} of ${due} done` }
+            }}
           />
+          <p className={styles.legend} aria-hidden="true">
+            Less
+            {[0, 1, 2, 3, 4].map((level) => (
+              <i key={level} data-level={level} />
+            ))}
+            More
+          </p>
+        </section>
+        {rows.map((habit) => (
+          <section key={habit.id} className={styles.map} aria-label={`${habit.name} history`}>
+            <header>
+              <h3>{habit.name}</h3>
+              <span className="nums">
+                {inYear(habit)} {inYear(habit) === 1 ? 'day' : 'days'} in {year}, {streak(habit, today)} in a row
+              </span>
+            </header>
+            <Heatmap
+              year={year}
+              today={today}
+              cell={(date) =>
+                habit.done.includes(date) ? { level: 4, text: 'done' } : { level: 0, text: isHabitDay(habit, date) ? 'not done' : 'day off' }
+              }
+            />
+          </section>
         ))}
       </div>
     </div>
@@ -89,73 +112,7 @@ function Score({ run, shown, year, today }: { run: Run; shown: Habit[]; year: nu
   )
 }
 
-function Month({
-  first,
-  habits,
-  chain,
-  today,
-  picked,
-  onPick,
-}: {
-  first: DateStr
-  habits: Habit[]
-  chain: Set<DateStr>
-  today: DateStr
-  picked: DateStr
-  onPick: (date: DateStr) => void
-}) {
-  const next = ymd(Number(first.slice(0, 4)) + (first.slice(5, 7) === '12' ? 1 : 0), (Number(first.slice(5, 7)) % 12) + 1, 1)
-  const days = Array.from({ length: diffDays(first, next) }, (_, i) => addDays(first, i))
-  return (
-    <section className={styles.month} aria-label={monthLong(first)}>
-      <h3>{monthLong(first)}</h3>
-      <div className={styles.grid}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className={styles.letter} aria-hidden="true">
-            {weekdayShort(addDays('2026-01-04', i))[0]}
-          </span>
-        ))}
-        {days.map((date, i) => {
-          const { state, done, due } = dayState(habits, date)
-          const future = date > today
-          const classes = [styles.day]
-          let share = 0
-          if (future) classes.push(styles.future)
-          else {
-            if (chain.has(date)) {
-              classes.push(styles.chain)
-              if (state === 'free') classes.push(styles.free)
-              if (chain.has(addDays(date, -1)) && weekdayIndex(date) !== 0 && i > 0) classes.push(styles.joinLeft)
-              if (chain.has(addDays(date, 1)) && weekdayIndex(date) !== 6 && i < days.length - 1)
-                classes.push(styles.joinRight)
-            } else if (state === 'part') {
-              classes.push(styles.part)
-              share = Math.min(1, done / Math.max(1, due))
-            } else if (state === 'full') classes.push(styles.chain)
-          }
-          if (date === today) classes.push(styles.today)
-          if (date === picked && date !== today) classes.push(styles.picked)
-          return (
-            <button
-              key={date}
-              type="button"
-              className={classes.join(' ')}
-              style={{ gridColumnStart: i === 0 ? weekdayIndex(date) + 1 : undefined, '--share': share } as CSSProperties}
-              aria-label={`${monthShort(date)} ${dayOf(date)}${future ? '' : `, ${done} of ${due} done`}`}
-              aria-pressed={date === picked}
-              disabled={future}
-              onClick={() => onPick(date)}
-            >
-              <span className="nums">{dayOf(date)}</span>
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function Row({ habit, day, focused, onFocus }: { habit: Habit; day: DateStr; focused: boolean; onFocus: () => void }) {
+function Row({ habit, day }: { habit: Habit; day: DateStr }) {
   const [open, setOpen] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
   const done = habit.done.includes(day)
@@ -166,7 +123,7 @@ function Row({ habit, day, focused, onFocus }: { habit: Habit; day: DateStr; foc
   }
 
   return (
-    <div className={focused ? `${styles.row} ${styles.focused}` : styles.row} role="group" aria-label={habit.name}>
+    <div className={styles.row} role="group" aria-label={habit.name}>
       <button
         type="button"
         className={done ? `${styles.check} ${styles.checked}` : styles.check}
@@ -180,10 +137,10 @@ function Row({ habit, day, focused, onFocus }: { habit: Habit; day: DateStr; foc
           <path d="M6.5 11.3l3 3L15.700 8" />
         </svg>
       </button>
-      <button type="button" className={styles.name} aria-pressed={focused} title="Show only this habit" onClick={onFocus}>
+      <span className={styles.name}>
         <span>{habit.name}</span>
         {isHabitDay(habit, day) ? null : <small>day off</small>}
-      </button>
+      </span>
       <button
         ref={more}
         type="button"
