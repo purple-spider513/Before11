@@ -12,9 +12,34 @@ import { NoteCard } from './NoteCard.tsx'
 import { minuteToPx } from './geometry.ts'
 import styles from './DayLine.module.css'
 
+const COLORS = {
+  good: 'var(--spent-well)',
+  bad: 'var(--spent-badly)',
+  unmarked: 'var(--spent-unmarked)',
+  noted: 'var(--text-3)',
+}
+
+/** Pixels over which one color runs into the next. */
+const FADE = 3
+
+/** One gradient for the whole day, so the colors melt into each other and into the gaps. */
+function blend(runs: readonly { start: number; end: number; verdict: 'good' | 'bad' | 'noted' | null }[]): string {
+  const stops = runs.flatMap(({ start, end, verdict }, i) => {
+    const top = minuteToPx(start)
+    const bottom = minuteToPx(end)
+    const fade = Math.min(FADE, (bottom - top) / 2)
+    const color = COLORS[verdict ?? 'unmarked']
+    const out = [`${color} ${top + fade}px`, `${color} ${bottom - fade}px`]
+    if (runs[i - 1]?.end !== start) out.unshift(`transparent ${top}px`)
+    if (runs[i + 1]?.start !== end) out.push(`transparent ${bottom}px`)
+    return out
+  })
+  return `linear-gradient(to bottom, ${stops.join(', ')})`
+}
+
 /**
- * How the day has gone so far, drawn down its left edge and ending at the current time. Tracked time
- * is green or red, and half hours with a note are brighter. Pressing one opens its note.
+ * How the day has gone so far: its own left border, colored down to the current time. Tracked time
+ * is green or red, and other half hours with a note are light gray. Pressing one opens its note.
  * `wide` also spells the half hours out beside the plan.
  */
 export const DayLine = memo(function DayLine({ date, wide }: { date: DateStr; wide: boolean }) {
@@ -40,30 +65,18 @@ export const DayLine = memo(function DayLine({ date, wide }: { date: DateStr; wi
   const seenAt = (start: number) => entries[entryId(date, start, 'tracked')]?.text ?? tracked[start]
   const span = (from: number, to: number) => ({ top: minuteToPx(from), height: minuteToPx(to) - minuteToPx(from) })
 
-  const drawn = (
-    <>
-      <div className={styles.line} style={{ height: minuteToPx(now) }} />
-      {starts.map((start) =>
-        noteAt(start) ? <div key={start} className={`${styles.line} ${styles.noted}`} style={span(start, Math.min(now, start + SLOT_MINUTES))} /> : null,
-      )}
-      {runs.map((run) => (
-        <div key={run.start} className={`${styles.line} ${styles[run.verdict ?? 'unmarked']}`} style={span(run.start, run.end)} />
-      ))}
-      {starts.map((start) =>
-        noteAt(start) ? <div key={start} className={`${styles.line} ${styles.glow}`} style={span(start, Math.min(now, start + SLOT_MINUTES))} /> : null,
-      )}
-    </>
-  )
+  const noted = starts.filter(noteAt).map((start) => ({ start, end: Math.min(now, start + SLOT_MINUTES), verdict: 'noted' as const }))
+  const colors = { height: minuteToPx(now), backgroundImage: [runs, noted].filter((list) => list.length).map(blend).join(', ') }
 
   return (
     <div ref={root} className={placing ? `${styles.root} ${styles.placing}` : styles.root} data-line-date={date}>
-      {drawn}
+      <div className={styles.line} style={colors} />
       {/* The same line again but thicker, showing only the half hour in hand. */}
       <div
         className={lit === null ? styles.lens : `${styles.lens} ${styles.lit}`}
-        style={{ clipPath: `inset(${minuteToPx(lens)}px 0 ${minuteToPx(1440 - lens - SLOT_MINUTES)}px 0 round 2.5px)` }}
+        style={{ clipPath: `inset(${minuteToPx(lens)}px 0 ${minuteToPx(1440 - lens - SLOT_MINUTES)}px 0 round 2px)` }}
       >
-        {drawn}
+        <div className={styles.line} style={colors} />
       </div>
       {starts.map((start) => {
         const note = noteAt(start)

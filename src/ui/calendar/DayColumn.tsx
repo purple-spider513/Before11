@@ -41,7 +41,7 @@ function isHidden(drag: Pick<DragState, 'hiddenId' | 'hiddenDate'>, segment: Seg
 const WIDE_DAY = 480
 const LANE_SHARE = 0.28
 /** Room for the line at the day's left edge. */
-const EDGE = 7
+const EDGE = 3
 
 export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: DateStr; view: View; colW: number }) {
   const segments = useStore((s) => segmentsForDate(date, s.sessions))
@@ -55,7 +55,7 @@ export const DayColumn = memo(function DayColumn({ date, view, colW }: { date: D
   const lined = useStore((s) => s.logOpen && (view === 'day' ? date <= s.today : date === s.today))
   const wide = lined && colW >= WIDE_DAY
   const planW = (wide ? colW * (1 - LANE_SHARE) : colW) - (log ? EDGE - 2 : 0)
-  const room = { ...(log && { '--edge': `${EDGE}px` }), ...(lined && { '--dot': '-1px' }), ...(wide && { '--lane': `${LANE_SHARE * 100}%` }) }
+  const room = { ...(log && { '--edge': `${EDGE}px` }), ...(wide && { '--lane': `${LANE_SHARE * 100}%` }) }
   const selectedId = useStore((s) => (s.selection?.date === date ? s.selection.sessionId : null))
   const slot = useDrag((s) => slotOn(s.slot, date))
   const hiddenId = useDrag((s) => (segments.some((segment) => segment.sessionId === s.hiddenId) ? s.hiddenId : null))
