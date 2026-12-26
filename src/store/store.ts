@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import { nowMinute, todayStr } from '../model/dates.ts'
+import { nowMinute, todayStr, yearOf } from '../model/dates.ts'
 import type { TimeEntry } from '../model/timeLog.ts'
-import type { Course, DateStr, Profile, Session, View, WorkItem } from '../model/types.ts'
+import type { Course, DateStr, Habit, Profile, Session, View, WorkItem } from '../model/types.ts'
 import { loadListCollapsed, loadLogOpen, loadLogRemind, loadView } from './device.ts'
 
 export interface AuthUser {
@@ -14,11 +14,14 @@ export interface State {
   workItems: Record<string, WorkItem>
   sessions: Record<string, Session>
   timeEntries: Record<string, TimeEntry>
+  habits: Record<string, Habit>
   profile: Profile | null
   loaded: { courses: boolean; workItems: boolean; sessions: boolean }
   pendingDeletes: Set<string>
   today: DateStr
   nowMinute: number
+  screen: 'calendar' | 'habits'
+  habitYear: number
   view: View
   anchor: DateStr
   listCollapsed: boolean
@@ -48,11 +51,14 @@ export const useStore = create<State>(() => ({
   workItems: {},
   sessions: {},
   timeEntries: {},
+  habits: {},
   profile: null,
   loaded: { courses: false, workItems: false, sessions: false },
   pendingDeletes: new Set<string>(),
   today,
   nowMinute: nowMinute(),
+  screen: 'calendar',
+  habitYear: yearOf(today),
   view: loadView(),
   anchor: today,
   listCollapsed: loadListCollapsed(),

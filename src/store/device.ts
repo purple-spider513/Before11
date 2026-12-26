@@ -81,6 +81,11 @@ export function saveLogRemind(on: boolean): void {
   set(LOG_REMIND, on ? '1' : '0')
 }
 
+/** True in the Linux app, whose preload script adds the bridge. */
+export function isDesktopApp(): boolean {
+  return typeof window !== 'undefined' && 'before11Desktop' in window
+}
+
 export function deviceTz(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }

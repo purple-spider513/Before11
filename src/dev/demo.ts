@@ -2,8 +2,9 @@
  * Dev-only demo data, opened with `?demo` on the dev server. Nothing here reaches Supabase,
  * and production builds never include it.
  */
+import { EVERY_DAY } from '../model/habits.ts'
 import { addDays, todayStr } from '../model/dates.ts'
-import type { Course, Session, WorkItem } from '../model/types.ts'
+import type { Course, Habit, Session, WorkItem } from '../model/types.ts'
 import { deviceTz } from '../store/device.ts'
 import { useStore } from '../store/store.ts'
 
@@ -81,11 +82,27 @@ export function seedDemo(): void {
     session('s5', 0, 18 * 60, 18 * 60 + 30, { title: 'Dinner', color: 'slate' }),
     session('s6', 2, 16 * 60 + 30, 18 * 60, { title: 'Robotics', color: 'orange' }),
   ]
+  const habit = (id: string, name: string, days: number, missed: number[], since: number): Habit => ({
+    id,
+    name,
+    days,
+    done: Array.from({ length: since }, (_, i) => since - i)
+      .filter((ago) => !missed.includes(ago))
+      .map((ago) => addDays(today, -ago)),
+    ...meta,
+    createdAt: Date.now() - since * 86_400_000 + Number(id.slice(1)),
+  })
+  const habits = [
+    habit('h1', 'Olympiad problem', EVERY_DAY, [13, 30, 31, 52, 77], 110),
+    habit('h2', 'In bed by 11', EVERY_DAY, [9, 19, 25, 44, 61, 90, 91], 110),
+    habit('h3', 'Read 20 pages', EVERY_DAY, [11, 25, 40, 68, 69], 110),
+  ]
   const byId = <T extends { id: string }>(rows: T[]) => Object.fromEntries(rows.map((row) => [row.id, row]))
   useStore.setState({
     courses: byId(courses),
     workItems: byId(workItems),
     sessions: byId(sessions),
+    habits: byId(habits),
     profile: { tz: deviceTz(), createdAt: Date.now() },
     loaded: { courses: true, workItems: true, sessions: true },
     user: DEMO_USER,

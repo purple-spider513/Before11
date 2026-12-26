@@ -1,4 +1,4 @@
-import type { Course, Profile, Session, WorkItem } from '../model/types.ts'
+import type { Course, Habit, Profile, Session, WorkItem } from '../model/types.ts'
 import { putModel, removeModels } from '../supabase/cache.ts'
 import { outboxHas } from '../supabase/outbox.ts'
 import type { Table as AnyTable } from '../supabase/rows.ts'
@@ -6,8 +6,8 @@ import { deviceId } from './device.ts'
 import { dropEntriesFor } from './undo.ts'
 import { useStore } from './store.ts'
 
-/** Time entries are applied by `timeLog.ts`. */
-type Table = Exclude<AnyTable, 'time_entries'>
+/** Time entries are applied by `timeLog.ts`, and habits by `replaceHabits`. */
+type Table = Exclude<AnyTable, 'time_entries' | 'habits'>
 
 type Row = Course | WorkItem | Session
 
@@ -56,8 +56,8 @@ export function applyRemoteRemove(table: Table, id: string): void {
   useStore.setState({ [key]: next })
 }
 
-function mergeTable<T extends Course | WorkItem | Session>(
-  table: Exclude<Table, 'profiles'>,
+function mergeTable<T extends Course | WorkItem | Session | Habit>(
+  table: Exclude<Table, 'profiles'> | 'habits',
   current: Record<string, T>,
   models: T[],
 ): Record<string, T> {
@@ -105,6 +105,11 @@ export function replaceFetched(input: {
     profile,
     loaded: { courses: true, workItems: true, sessions: true },
   })
+}
+
+/** Takes a full server read of the habits. */
+export function replaceHabits(fetched: Habit[]): void {
+  useStore.setState({ habits: mergeTable('habits', useStore.getState().habits, fetched) })
 }
 
 export function applyRemoteFull(

@@ -1,12 +1,12 @@
 import type { Course, Profile, Session, WorkItem } from '../model/types.ts'
-import { deviceTz } from '../store/device.ts'
-import { applyRemoteRemove, applyRemoteUpsert, replaceFetched } from '../store/remote.ts'
+import { deviceTz, isDesktopApp } from '../store/device.ts'
+import { applyRemoteRemove, applyRemoteUpsert, replaceFetched, replaceHabits } from '../store/remote.ts'
 import { useStore } from '../store/store.ts'
 import { errorCode, supabase } from './client.ts'
 import { isCacheFilled, markCacheFilled, modelFromRemote } from './cache.ts'
 import { enqueueWrite } from './write.ts'
 import { flush, outboxHas } from './outbox.ts'
-import { profileToDb, timeEntryFromDb } from './rows.ts'
+import { habitFromDb, profileToDb, timeEntryFromDb } from './rows.ts'
 import { applyEntryRemove, applyEntryUpsert, replaceEntries } from '../store/timeLog.ts'
 
 const TABLES = ['courses', 'work_items', 'sessions', 'profiles'] as const
@@ -26,6 +26,14 @@ async function refetchEntries(): Promise<void> {
   const { data, error } = await supabase.from('time_entries').select('*')
   if (error) return
   replaceEntries(((data ?? []) as Record<string, unknown>[]).map(timeEntryFromDb))
+}
+
+/** Read on its own for the same reason. Only the desktop app shows habits, so there is no live channel. */
+async function refetchHabits(): Promise<void> {
+  if (!supabase || !isDesktopApp()) return
+  const { data, error } = await supabase.from('habits').select('*')
+  if (error) return
+  replaceHabits(((data ?? []) as Record<string, unknown>[]).map(habitFromDb))
 }
 
 async function refetchAll(uid: string): Promise<void> {
@@ -88,6 +96,7 @@ export function startSync(uid: string): () => void {
   const refetch = () => {
     void refetchAll(uid)
     void refetchEntries()
+    void refetchHabits()
   }
 
   const beginFallback = () => {

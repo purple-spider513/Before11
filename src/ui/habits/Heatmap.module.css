@@ -1,0 +1,24 @@
+.map {
+  display: grid;
+  grid-template-columns: 26px repeat(var(--weeks), minmax(0, 1fr));
+  grid-template-rows: 16px repeat(7, auto);
+  gap: 3px;
+}
+
+.month, .weekday { color: var(--text-3); font-size: 11px; line-height: 14px; white-space: nowrap; }
+.month { grid-row: 1; }
+.weekday { grid-column: 1; align-self: center; line-height: 0; }
+
+.day {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+}
+
+.future { opacity: 0.45; }
+.today { box-shadow: 0 0 0 1.5px var(--text-1); }
+.picked { box-shadow: 0 0 0 1.5px var(--text-2); }
+button.day:enabled:hover { box-shadow: 0 0 0 1.5px var(--text-3); }

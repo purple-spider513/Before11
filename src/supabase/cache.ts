@@ -1,4 +1,4 @@
-import type { Course, Profile, Session, WorkItem } from '../model/types.ts'
+import type { Course, Habit, Profile, Session, WorkItem } from '../model/types.ts'
 import type { TimeEntry } from '../model/timeLog.ts'
 import { courseFromDb, profileFromDb, sessionFromDb, workItemFromDb, type Table } from './rows.ts'
 
@@ -9,6 +9,7 @@ export interface CacheSnapshot {
   workItems: Record<string, WorkItem>
   sessions: Record<string, Session>
   timeEntries: Record<string, TimeEntry>
+  habits: Record<string, Habit>
   profile: Profile | null
 }
 
@@ -54,7 +55,7 @@ export function removeModels(table: Table, ids: readonly string[]): void {
 }
 
 export function loadAll(): CacheSnapshot {
-  const snapshot: CacheSnapshot = { courses: {}, workItems: {}, sessions: {}, timeEntries: {}, profile: null }
+  const snapshot: CacheSnapshot = { courses: {}, workItems: {}, sessions: {}, timeEntries: {}, habits: {}, profile: null }
   let ls: Storage
   try {
     ls = storage()
@@ -80,6 +81,7 @@ export function loadAll(): CacheSnapshot {
     else if (table === 'work_items') snapshot.workItems[String(parsed.id)] = workItemFromDb(modelRow(parsed))
     else if (table === 'sessions') snapshot.sessions[String(parsed.id)] = parsed as unknown as Session
     else if (table === 'time_entries') snapshot.timeEntries[String(parsed.id)] = parsed as unknown as TimeEntry
+    else if (table === 'habits') snapshot.habits[String(parsed.id)] = parsed as unknown as Habit
     else if (table === 'profiles') snapshot.profile = parsed as unknown as Profile
   }
   return snapshot
@@ -102,7 +104,7 @@ function modelRow(parsed: Record<string, unknown>): Record<string, unknown> {
   }
 }
 
-export function modelFromRemote(table: Exclude<Table, 'time_entries'>, row: Record<string, unknown>): Course | WorkItem | Session | Profile {
+export function modelFromRemote(table: Exclude<Table, 'time_entries' | 'habits'>, row: Record<string, unknown>): Course | WorkItem | Session | Profile {
   if (table === 'courses') return courseFromDb(row)
   if (table === 'work_items') return workItemFromDb(row)
   if (table === 'sessions') return sessionFromDb(row)
