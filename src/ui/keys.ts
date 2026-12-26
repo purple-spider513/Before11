@@ -11,7 +11,7 @@ import {
   openAdd,
   openBlock,
   setScreen,
-  stepHabitMonth,
+  stepHabitYear,
   setView,
   stepRange,
   toggleList,
@@ -25,12 +25,12 @@ import { cancelGesture } from './drag/controller.ts'
 /** The habits screen has its own few keys, so none of them can reach the hidden calendar. */
 const HABIT_SHORTCUTS: Record<string, () => void> = {
   h: () => setScreen('calendar'),
-  t: () => stepHabitMonth(0),
+  t: () => stepHabitYear(0),
   d: () => toCalendar('day'),
   w: () => toCalendar('week'),
   m: () => toCalendar('month'),
-  arrowleft: () => stepHabitMonth(-1),
-  arrowright: () => stepHabitMonth(1),
+  arrowleft: () => stepHabitYear(-1),
+  arrowright: () => stepHabitYear(1),
 }
 
 function toCalendar(view: 'day' | 'week' | 'month'): void {

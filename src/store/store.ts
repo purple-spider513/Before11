@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { nowMinute, startOfMonth, todayStr } from '../model/dates.ts'
+import { nowMinute, todayStr, yearOf } from '../model/dates.ts'
 import type { TimeEntry } from '../model/timeLog.ts'
 import type { Course, DateStr, Habit, Profile, Session, View, WorkItem } from '../model/types.ts'
 import { loadListCollapsed, loadLogOpen, loadLogRemind, loadView } from './device.ts'
@@ -21,8 +21,7 @@ export interface State {
   today: DateStr
   nowMinute: number
   screen: 'calendar' | 'habits'
-  /** The first of the month the habits screen shows. */
-  habitMonth: DateStr
+  habitYear: number
   view: View
   anchor: DateStr
   listCollapsed: boolean
@@ -59,7 +58,7 @@ export const useStore = create<State>(() => ({
   today,
   nowMinute: nowMinute(),
   screen: 'calendar',
-  habitMonth: startOfMonth(today),
+  habitYear: yearOf(today),
   view: loadView(),
   anchor: today,
   listCollapsed: loadListCollapsed(),

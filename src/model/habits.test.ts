@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EVERY_DAY, beforeHabit, bestStreak, isHabitDay, mark, monthDays, streak } from './habits.ts'
+import { EVERY_DAY, beforeHabit, bestStreak, dayState, isHabitDay, runs, streak } from './habits.ts'
 
 // 2026-10-15 is a Thursday.
 const today = '2026-10-15'
@@ -10,20 +10,6 @@ describe('habits', () => {
     expect(isHabitDay({ days: 1 }, '2026-10-18')).toBe(true)
     expect(isHabitDay({ days: 1 }, '2026-10-19')).toBe(false)
     expect(isHabitDay({ days: WEEKDAYS }, '2026-10-17')).toBe(false)
-  })
-
-  it('lists every day of a month', () => {
-    expect(monthDays('2026-02-01')).toHaveLength(28)
-    expect(monthDays('2026-10-01')[30]).toBe('2026-10-31')
-  })
-
-  it('carries a chain across days off only', () => {
-    const habit = { days: WEEKDAYS, done: ['2026-10-09', '2026-10-12'] }
-    expect(mark(habit, '2026-10-09')).toBe('done')
-    expect(mark(habit, '2026-10-10')).toBe('bridge')
-    expect(mark(habit, '2026-10-11')).toBe('bridge')
-    expect(mark(habit, '2026-10-13')).toBe(null)
-    expect(mark(habit, '2026-10-17')).toBe(null)
   })
 
   it('counts back from today, or from yesterday until today is done', () => {
@@ -56,5 +42,32 @@ describe('habits', () => {
     expect(beforeHabit({ createdAt, done: [] }, '2026-10-11')).toBe(true)
     expect(beforeHabit({ createdAt, done: [] }, '2026-10-12')).toBe(false)
     expect(beforeHabit({ createdAt, done: ['2026-10-10'] }, '2026-10-11')).toBe(false)
+  })
+
+  const habit = (days: number, done: string[]) => ({
+    id: done.join(),
+    name: 'x',
+    days,
+    done,
+    createdAt: new Date(2026, 9, 1).getTime(),
+    updatedAt: 0,
+    updatedBy: 'test',
+  })
+
+  it('scores a day against what was meant for it', () => {
+    const list = [habit(EVERY_DAY, ['2026-10-12']), habit(WEEKDAYS, ['2026-10-12', '2026-10-13'])]
+    expect(dayState(list, '2026-10-12').state).toBe('full')
+    expect(dayState(list, '2026-10-13').state).toBe('part')
+    expect(dayState(list, '2026-10-14').state).toBe('missed')
+    expect(dayState([habit(WEEKDAYS, [])], '2026-10-10').state).toBe('free')
+  })
+
+  it('runs full days together across free ones, and leaves today open', () => {
+    const list = [habit(WEEKDAYS, ['2026-10-07', '2026-10-09', '2026-10-12', '2026-10-13', '2026-10-14'])]
+    const run = runs(list, today)
+    expect([run.current, run.best]).toEqual([4, 4])
+    expect(run.chain.has('2026-10-10')).toBe(true)
+    expect(run.chain.has('2026-10-08')).toBe(false)
+    expect(runs([], today).current).toBe(0)
   })
 })

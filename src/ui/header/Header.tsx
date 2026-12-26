@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { groupUnfinished } from '../../model/list.ts'
-import { formatMonthTitle } from '../../model/dates.ts'
 import { headerLabel, stepWord } from '../../model/range.ts'
 import type { View } from '../../model/types.ts'
-import { goToday, setScreen, setView, stepHabitMonth, stepRange, toggleList } from '../../store/actions.ts'
+import { goToday, setScreen, setView, stepHabitYear, stepRange, toggleList } from '../../store/actions.ts'
 import { useStore } from '../../store/store.ts'
 import { hasHabits } from '../habits/hasHabits.ts'
 import { leave, quick } from '../motion.ts'
@@ -44,19 +43,19 @@ export function Header() {
 }
 
 function HabitsHeader() {
-  const month = useStore((s) => s.habitMonth)
+  const year = useStore((s) => s.habitYear)
   return (
     <header className={styles.header}>
       <Screens />
-      <button type="button" className="btn" onClick={() => stepHabitMonth(0)}>
+      <button type="button" className="btn" onClick={() => stepHabitYear(0)}>
         Today
       </button>
       <div className={styles.steps}>
-        <IconButton icon="left" label="Previous month" shortcut="←" onClick={() => stepHabitMonth(-1)} />
-        <IconButton icon="right" label="Next month" shortcut="→" onClick={() => stepHabitMonth(1)} />
+        <IconButton icon="left" label="Previous year" shortcut="←" onClick={() => stepHabitYear(-1)} />
+        <IconButton icon="right" label="Next year" shortcut="→" onClick={() => stepHabitYear(1)} />
       </div>
       <h1 className={`${styles.range} nums`} aria-live="polite">
-        {formatMonthTitle(month)}
+        {year}
       </h1>
       <div className={styles.spacer} />
       <Status />

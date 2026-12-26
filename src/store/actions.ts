@@ -1,5 +1,5 @@
 import { nextCourseColor } from '../model/courseColor.ts'
-import { addMonths, startOfMonth } from '../model/dates.ts'
+import { yearOf } from '../model/dates.ts'
 import { clamp, snap5 } from '../model/minutes.ts'
 import { stepAnchor } from '../model/range.ts'
 import {
@@ -114,12 +114,12 @@ export function openDay(date: DateStr): void {
   useStore.setState({ view: 'day', anchor: date, monthOverlayDate: null })
 }
 
-/** Switches between the calendar and the habits screen. Habits always opens on this month. */
+/** Switches between the calendar and the habits screen. Habits always opens on this year. */
 export function setScreen(screen: State['screen']): void {
   const { today } = useStore.getState()
   useStore.setState({
     screen,
-    habitMonth: startOfMonth(today),
+    habitYear: yearOf(today),
     selection: null,
     popover: null,
     armed: null,
@@ -128,9 +128,9 @@ export function setScreen(screen: State['screen']): void {
   })
 }
 
-export function stepHabitMonth(dir: -1 | 0 | 1): void {
-  const { habitMonth, today } = useStore.getState()
-  useStore.setState({ habitMonth: dir ? addMonths(habitMonth, dir) : startOfMonth(today) })
+export function stepHabitYear(dir: -1 | 0 | 1): void {
+  const { habitYear, today } = useStore.getState()
+  useStore.setState({ habitYear: dir ? habitYear + dir : yearOf(today) })
 }
 
 export function goToday(): void {

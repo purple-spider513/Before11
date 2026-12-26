@@ -93,9 +93,9 @@ export function seedDemo(): void {
     createdAt: Date.now() - since * 86_400_000 + Number(id.slice(1)),
   })
   const habits = [
-    habit('h1', 'Olympiad problem', EVERY_DAY, [13, 14, 21, 30, 31, 32, 40], 46),
-    habit('h2', 'In bed by 11', EVERY_DAY, [1, 4, 5, 9, 12, 18, 19, 25], 32),
-    habit('h3', 'Read 20 pages', EVERY_DAY, [3, 10, 11], 20),
+    habit('h1', 'Olympiad problem', EVERY_DAY, [13, 30, 31, 52, 77], 110),
+    habit('h2', 'In bed by 11', EVERY_DAY, [9, 19, 25, 44, 61, 90, 91], 110),
+    habit('h3', 'Read 20 pages', EVERY_DAY, [11, 25, 40, 68, 69], 110),
   ]
   const byId = <T extends { id: string }>(rows: T[]) => Object.fromEntries(rows.map((row) => [row.id, row]))
   useStore.setState({

@@ -1,4 +1,4 @@
-import { addDays, addMonths, diffDays, todayStr, weekdayIndex } from './dates.ts'
+import { addDays, diffDays, todayStr, weekdayIndex } from './dates.ts'
 import type { DateStr, Habit } from './types.ts'
 
 /** One bit per weekday, Sunday first. */
@@ -6,12 +6,6 @@ export const EVERY_DAY = 0b1111111
 
 export function isHabitDay(habit: Pick<Habit, 'days'>, date: DateStr): boolean {
   return (habit.days & (1 << weekdayIndex(date))) !== 0
-}
-
-/** Every day of the month that starts on `first`. */
-export function monthDays(first: DateStr): DateStr[] {
-  const count = diffDays(first, addMonths(first, 1))
-  return Array.from({ length: count }, (_, i) => addDays(first, i))
 }
 
 /**
@@ -51,29 +45,59 @@ function missedBetween(habit: Pick<Habit, 'days'>, from: DateStr, to: DateStr): 
   return false
 }
 
-export type Mark = 'done' | 'bridge' | null
-
-/**
- * How a day draws in a habit's chain. A day off between two checked days is a `bridge`,
- * so the chain carries across it.
- */
-export function mark(habit: Pick<Habit, 'days' | 'done'>, date: DateStr): Mark {
-  if (habit.done.includes(date)) return 'done'
-  if (isHabitDay(habit, date)) return null
-  return reaches(habit, date, -1) && reaches(habit, date, 1) ? 'bridge' : null
-}
-
-/** Whether a checked day comes before any missed one, looking back or ahead. */
-function reaches(habit: Pick<Habit, 'days' | 'done'>, from: DateStr, step: -1 | 1): boolean {
-  for (let i = 1; i <= 7; i++) {
-    const date = addDays(from, i * step)
-    if (habit.done.includes(date)) return true
-    if (isHabitDay(habit, date)) return false
-  }
-  return false
-}
-
 /** A day before the habit was added, which was not missed. A day checked off later still counts as part of it. */
 export function beforeHabit(habit: Pick<Habit, 'createdAt' | 'done'>, date: DateStr): boolean {
   return date < todayStr(new Date(habit.createdAt)) && !habit.done.some((day) => day <= date)
+}
+
+/**
+ * How a whole day went: `full` when everything meant for it was done, `part` when only some was,
+ * `missed` when nothing was, and `free` when nothing was meant for it.
+ */
+export type DayState = 'full' | 'part' | 'missed' | 'free'
+
+export function dayState(habits: readonly Habit[], date: DateStr): { state: DayState; done: number; due: number } {
+  let due = 0
+  let met = 0
+  let done = 0
+  for (const habit of habits) {
+    const checked = habit.done.includes(date)
+    if (checked) done++
+    if (!isHabitDay(habit, date) || beforeHabit(habit, date)) continue
+    due++
+    if (checked) met++
+  }
+  const state: DayState = met === due ? (done ? 'full' : 'free') : done ? 'part' : 'missed'
+  return { state, done, due }
+}
+
+export interface Run {
+  /** Full days in a row up to today. Today doesn't end it until it is over, and free days don't either. */
+  current: number
+  best: number
+  /** The full days, and the free days lying between two of them, so a run draws unbroken. */
+  chain: Set<DateStr>
+}
+
+export function runs(habits: readonly Habit[], today: DateStr): Run {
+  const first = habits.flatMap((habit) => habit.done.slice(0, 1)).sort()[0]
+  const chain = new Set<DateStr>()
+  let current = 0
+  let best = 0
+  let free: DateStr[] = []
+  for (let date = first ?? today; date <= today; date = addDays(date, 1)) {
+    const { state } = dayState(habits, date)
+    if (state === 'full') {
+      if (current) for (const day of free) chain.add(day)
+      chain.add(date)
+      free = []
+      current++
+      best = Math.max(best, current)
+    } else if (state === 'free') free.push(date)
+    else if (date !== today) {
+      current = 0
+      free = []
+    }
+  }
+  return { current, best, chain }
 }
