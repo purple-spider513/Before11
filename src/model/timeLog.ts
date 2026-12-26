@@ -70,3 +70,19 @@ export function usedIn<T extends { id: string; start: number; end: number }>(
   }
   return [...found.values()].sort((a, b) => b.minutes - a.minutes)
 }
+
+/** Gaps in tracking up to this many minutes don't break a run. */
+const RUN_GAP = 2
+
+/** Neighboring time with the same verdict, joined, so switching between good videos stays one stretch. */
+export function verdictRuns<V>(
+  spans: readonly { start: number; end: number; verdict: V }[],
+): { start: number; end: number; verdict: V }[] {
+  const out: { start: number; end: number; verdict: V }[] = []
+  for (const { start, end, verdict } of spans) {
+    const last = out.at(-1)
+    if (last && last.verdict === verdict && start - last.end <= RUN_GAP) last.end = end
+    else out.push({ start, end, verdict })
+  }
+  return out
+}

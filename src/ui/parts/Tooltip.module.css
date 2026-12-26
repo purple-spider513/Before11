@@ -1,5 +1,6 @@
 .above,
-.below {
+.below,
+.left {
   position: fixed;
   z-index: 80;
   pointer-events: none;
@@ -7,6 +8,7 @@
 }
 
 .below { transform: translate(-50%, 0); }
+.left { transform: translate(-100%, -50%); }
 
 .tip {
   width: max-content;

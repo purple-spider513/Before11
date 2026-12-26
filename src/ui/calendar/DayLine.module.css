@@ -1,0 +1,67 @@
+/* Lies on the day's own left border, so it takes no room from the plan. */
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  background-color: var(--line-strong);
+}
+
+/* Hover and focus. It slides along the line from one half hour to the next. */
+.lens {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 4px;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.lit { opacity: 1; transition: opacity var(--dur) var(--ease), clip-path var(--dur) var(--ease); }
+.lens .line { left: 0; width: 4px; background-color: var(--spent-unmarked); filter: brightness(1.2); }
+
+.slot {
+  position: absolute;
+  left: -6px;
+  width: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The line thickens instead. */
+.slot:focus-visible { outline: none; }
+
+/* Where a day is wide enough, the plan leaves `--lane` free for the words. */
+.words {
+  position: absolute;
+  right: 4px;
+  width: calc(var(--lane) - 10px);
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 32px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background var(--dur) var(--ease);
+}
+
+.seen { color: var(--text-3); }
+.on { background: var(--hover); }
+
+/* While a task is being placed, a click here places it like anywhere else in the day. */
+.placing .slot,
+.placing .words { pointer-events: none; }
