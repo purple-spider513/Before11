@@ -57,6 +57,8 @@
   flex: 1;
   min-width: 0;
   overflow: clip;
+  /* Room for the current-time dot, which sits half outside the first day. */
+  overflow-clip-margin: 4px;
 }
 
 .placing * { cursor: copy; }
