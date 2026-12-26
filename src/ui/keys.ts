@@ -10,16 +10,33 @@ import {
   goToday,
   openAdd,
   openBlock,
-  setPanel,
+  setScreen,
+  stepHabitMonth,
   setView,
   stepRange,
   toggleList,
   undo,
 } from '../store/actions.ts'
 import { useStore } from '../store/store.ts'
-import { hasHabits } from './sidebar/hasHabits.ts'
+import { hasHabits } from './habits/hasHabits.ts'
 import { closeBlockPopover } from './calendar/BlockPopover.tsx'
 import { cancelGesture } from './drag/controller.ts'
+
+/** The habits screen has its own few keys, so none of them can reach the hidden calendar. */
+const HABIT_SHORTCUTS: Record<string, () => void> = {
+  h: () => setScreen('calendar'),
+  t: () => stepHabitMonth(0),
+  d: () => toCalendar('day'),
+  w: () => toCalendar('week'),
+  m: () => toCalendar('month'),
+  arrowleft: () => stepHabitMonth(-1),
+  arrowright: () => stepHabitMonth(1),
+}
+
+function toCalendar(view: 'day' | 'week' | 'month'): void {
+  setScreen('calendar')
+  setView(view)
+}
 
 function typing(): boolean {
   return document.activeElement?.matches('input, textarea, select, [contenteditable]') ?? false
@@ -42,7 +59,7 @@ const SHORTCUTS: Record<string, () => void> = {
   n: openAdd,
   l: toggleList,
   h: () => {
-    if (hasHabits()) setPanel('habits')
+    if (hasHabits() && !useStore.getState().popover) setScreen('habits')
   },
   t: () => {
     goToday()
@@ -70,6 +87,15 @@ export function useKeys(): void {
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (useStore.getState().screen === 'habits') {
+        const run = HABIT_SHORTCUTS[key]
+        const inDialog = e.target instanceof Element && e.target.closest('[role="dialog"]')
+        if (run && !inDialog) {
+          e.preventDefault()
+          run()
+        }
+        return
+      }
       const target = e.target instanceof Element ? e.target : null
       const inPanel = target?.closest('[role="dialog"], form') && !target.matches('[data-popover]')
       const { selection, sessions, popover } = useStore.getState()

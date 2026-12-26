@@ -120,7 +120,6 @@ export function habitToDb(habit: Habit, userId: string): Record<string, unknown>
     id: habit.id,
     user_id: userId,
     name: habit.name,
-    color: habit.color,
     days: habit.days,
     done: habit.done,
     created_at: habit.createdAt,
@@ -133,7 +132,6 @@ export function habitFromDb(row: Record<string, unknown>): Habit {
   return {
     id: String(row.id),
     name: String(row.name),
-    color: String(row.color) as PaletteKey,
     days: Number(row.days),
     done: Array.isArray(row.done) ? row.done.map(String) : [],
     createdAt: Number(row.created_at),

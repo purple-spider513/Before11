@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { nowMinute, todayStr } from '../model/dates.ts'
+import { nowMinute, startOfMonth, todayStr } from '../model/dates.ts'
 import type { TimeEntry } from '../model/timeLog.ts'
 import type { Course, DateStr, Habit, Profile, Session, View, WorkItem } from '../model/types.ts'
 import { loadListCollapsed, loadLogOpen, loadLogRemind, loadView } from './device.ts'
@@ -20,6 +20,9 @@ export interface State {
   pendingDeletes: Set<string>
   today: DateStr
   nowMinute: number
+  screen: 'calendar' | 'habits'
+  /** The first of the month the habits screen shows. */
+  habitMonth: DateStr
   view: View
   anchor: DateStr
   listCollapsed: boolean
@@ -30,7 +33,7 @@ export interface State {
   armed: { workItemId: string } | null
   editingWorkItemId: string | null
   addOpen: boolean
-  panel: 'tasks' | 'courses' | 'habits'
+  panel: 'tasks' | 'courses'
   popover:
     | { kind: 'block'; sessionId: string; date: DateStr; isNew: boolean }
     | { kind: 'overflow'; date: DateStr; ids: string[]; besideId: string }
@@ -55,6 +58,8 @@ export const useStore = create<State>(() => ({
   pendingDeletes: new Set<string>(),
   today,
   nowMinute: nowMinute(),
+  screen: 'calendar',
+  habitMonth: startOfMonth(today),
   view: loadView(),
   anchor: today,
   listCollapsed: loadListCollapsed(),

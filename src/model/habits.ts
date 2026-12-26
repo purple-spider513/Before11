@@ -1,4 +1,4 @@
-import { addDays, diffDays, startOfWeek, todayStr, weekdayIndex } from './dates.ts'
+import { addDays, addMonths, diffDays, todayStr, weekdayIndex } from './dates.ts'
 import type { DateStr, Habit } from './types.ts'
 
 /** One bit per weekday, Sunday first. */
@@ -8,15 +8,10 @@ export function isHabitDay(habit: Pick<Habit, 'days'>, date: DateStr): boolean {
   return (habit.days & (1 << weekdayIndex(date))) !== 0
 }
 
-/** The seven days ending today, so today is always in the same place. */
-export function recentDays(today: DateStr): DateStr[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
-}
-
-/** Whole weeks, Sunday first, ending with the week that holds today. */
-export function historyWeeks(today: DateStr, weeks: number): DateStr[] {
-  const first = addDays(startOfWeek(today), (1 - weeks) * 7)
-  return Array.from({ length: weeks * 7 }, (_, i) => addDays(first, i))
+/** Every day of the month that starts on `first`. */
+export function monthDays(first: DateStr): DateStr[] {
+  const count = diffDays(first, addMonths(first, 1))
+  return Array.from({ length: count }, (_, i) => addDays(first, i))
 }
 
 /**
@@ -53,6 +48,28 @@ function missedBetween(habit: Pick<Habit, 'days'>, from: DateStr, to: DateStr): 
   const gap = diffDays(from, to) - 1
   // A gap of a week or more always holds a day the habit is meant for.
   for (let i = 1; i <= Math.min(gap, 7); i++) if (isHabitDay(habit, addDays(from, i))) return true
+  return false
+}
+
+export type Mark = 'done' | 'bridge' | null
+
+/**
+ * How a day draws in a habit's chain. A day off between two checked days is a `bridge`,
+ * so the chain carries across it.
+ */
+export function mark(habit: Pick<Habit, 'days' | 'done'>, date: DateStr): Mark {
+  if (habit.done.includes(date)) return 'done'
+  if (isHabitDay(habit, date)) return null
+  return reaches(habit, date, -1) && reaches(habit, date, 1) ? 'bridge' : null
+}
+
+/** Whether a checked day comes before any missed one, looking back or ahead. */
+function reaches(habit: Pick<Habit, 'days' | 'done'>, from: DateStr, step: -1 | 1): boolean {
+  for (let i = 1; i <= 7; i++) {
+    const date = addDays(from, i * step)
+    if (habit.done.includes(date)) return true
+    if (isHabitDay(habit, date)) return false
+  }
   return false
 }
 

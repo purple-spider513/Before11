@@ -31,6 +31,7 @@
 .badge.overdue { background: var(--overdue); color: var(--bg-grid); }
 
 .steps { display: flex; }
+.screens { flex: none; width: 132px; }
 
 .range {
   position: relative;
@@ -39,9 +40,17 @@
   font-weight: 650;
   letter-spacing: -0.012em;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.range span { display: block; }
+.range span { display: block; overflow: hidden; text-overflow: ellipsis; }
 
 .spacer { flex: 1; min-width: 8px; }
 .views { flex: none; width: 276px; }
+
+/* Near the app's smallest width, the switches give up some room so nothing is pushed off. */
+@media (max-width: 1180px) {
+  .screens { width: 116px; }
+  .views { width: 236px; }
+}

@@ -1,8 +1,7 @@
 import { COURSE_ORDER } from './palette.ts'
-import type { PaletteKey } from './types.ts'
+import type { Course, PaletteKey } from './types.ts'
 
-/** The least used color, so a new course or habit stands apart from the others. */
-export function nextCourseColor(courses: readonly { color: PaletteKey }[]): PaletteKey {
+export function nextCourseColor(courses: readonly Course[]): PaletteKey {
   const counts = new Map<PaletteKey, number>()
   for (const key of COURSE_ORDER) counts.set(key, 0)
   for (const course of courses) {

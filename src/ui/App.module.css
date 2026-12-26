@@ -5,10 +5,25 @@
   min-width: 960px;
 }
 
-.main {
+/* Holds the calendar, and the habits screen laid over it. */
+.body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: var(--bg-grid);
 }
 
 .calendar {

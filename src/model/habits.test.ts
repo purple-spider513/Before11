@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EVERY_DAY, beforeHabit, bestStreak, historyWeeks, isHabitDay, recentDays, streak } from './habits.ts'
+import { EVERY_DAY, beforeHabit, bestStreak, isHabitDay, mark, monthDays, streak } from './habits.ts'
 
 // 2026-10-15 is a Thursday.
 const today = '2026-10-15'
@@ -12,11 +12,18 @@ describe('habits', () => {
     expect(isHabitDay({ days: WEEKDAYS }, '2026-10-17')).toBe(false)
   })
 
-  it('ends the recent days on today and the history on its week', () => {
-    expect(recentDays(today)).toHaveLength(7)
-    expect(recentDays(today)[6]).toBe(today)
-    const days = historyWeeks(today, 2)
-    expect([days[0], days[13]]).toEqual(['2026-10-04', '2026-10-17'])
+  it('lists every day of a month', () => {
+    expect(monthDays('2026-02-01')).toHaveLength(28)
+    expect(monthDays('2026-10-01')[30]).toBe('2026-10-31')
+  })
+
+  it('carries a chain across days off only', () => {
+    const habit = { days: WEEKDAYS, done: ['2026-10-09', '2026-10-12'] }
+    expect(mark(habit, '2026-10-09')).toBe('done')
+    expect(mark(habit, '2026-10-10')).toBe('bridge')
+    expect(mark(habit, '2026-10-11')).toBe('bridge')
+    expect(mark(habit, '2026-10-13')).toBe(null)
+    expect(mark(habit, '2026-10-17')).toBe(null)
   })
 
   it('counts back from today, or from yesterday until today is done', () => {

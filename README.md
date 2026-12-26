@@ -29,7 +29,7 @@ npm start          # run it
 npm run dist       # build into desktop/release/
 ```
 
-The app also has a Habits tab beside To do and Courses (press H). Click a day to check a habit off, and click its name to rename it, pick its days, or see its history. The website doesn't show habits. They sync through their own table, so on an existing project run `supabase/habits.sql` once in the Supabase SQL editor.
+The app also has a Habits screen, apart from the calendar (the switch at the top left, or press H). Each row is a habit and each column a day of the month. Click a day to check it off, and click a habit's name to rename it or pick its weekdays. The website doesn't show habits. They sync through their own table, so on an existing project run `supabase/habits.sql` once in the Supabase SQL editor.
 
 It can also track what you use and draw it as a green and red strip beside the plan. See [desktop/tracker](desktop/tracker/README.md).
 

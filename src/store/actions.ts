@@ -1,4 +1,5 @@
 import { nextCourseColor } from '../model/courseColor.ts'
+import { addMonths, startOfMonth } from '../model/dates.ts'
 import { clamp, snap5 } from '../model/minutes.ts'
 import { stepAnchor } from '../model/range.ts'
 import {
@@ -111,6 +112,25 @@ export function setView(view: View): void {
 export function openDay(date: DateStr): void {
   saveView('day')
   useStore.setState({ view: 'day', anchor: date, monthOverlayDate: null })
+}
+
+/** Switches between the calendar and the habits screen. Habits always opens on this month. */
+export function setScreen(screen: State['screen']): void {
+  const { today } = useStore.getState()
+  useStore.setState({
+    screen,
+    habitMonth: startOfMonth(today),
+    selection: null,
+    popover: null,
+    armed: null,
+    addOpen: false,
+    editingWorkItemId: null,
+  })
+}
+
+export function stepHabitMonth(dir: -1 | 0 | 1): void {
+  const { habitMonth, today } = useStore.getState()
+  useStore.setState({ habitMonth: dir ? addMonths(habitMonth, dir) : startOfMonth(today) })
 }
 
 export function goToday(): void {
@@ -240,19 +260,18 @@ function commitHabit(label: string, id: string, next: Habit | null): void {
 export function addHabit(raw: string): boolean {
   const name = trimName(raw)
   if (!name) return false
-  const color = nextCourseColor(Object.values(useStore.getState().habits))
   const id = crypto.randomUUID()
-  commitHabit(`Add ${name}`, id, { id, name, color, days: EVERY_DAY, done: [], ...meta() })
+  commitHabit(`Add ${name}`, id, { id, name, days: EVERY_DAY, done: [], ...meta() })
   return true
 }
 
-/** Renames or recolors a habit, or changes its weekdays. Returns false for a blank name or no days at all. */
-export function updateHabit(id: string, patch: Partial<Pick<Habit, 'name' | 'color' | 'days'>>): boolean {
+/** Renames a habit, or changes its weekdays. Returns false for a blank name or no days at all. */
+export function updateHabit(id: string, patch: Partial<Pick<Habit, 'name' | 'days'>>): boolean {
   const habit = useStore.getState().habits[id]
   if (!habit) return false
   const next: Habit = { ...habit, ...patch, name: trimName(patch.name ?? habit.name), ...meta(habit) }
   if (!next.name || !next.days) return false
-  if (next.name === habit.name && next.color === habit.color && next.days === habit.days) return true
+  if (next.name === habit.name && next.days === habit.days) return true
   commitHabit(`Edit ${next.name}`, id, next)
   return true
 }

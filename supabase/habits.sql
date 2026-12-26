@@ -7,7 +7,6 @@ create table public.habits (
   id          text primary key,
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name        text not null,
-  color       text not null,
   days        integer not null check (days between 1 and 127),
   done        text[] not null default '{}',
   created_at  bigint not null,

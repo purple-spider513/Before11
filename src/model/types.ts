@@ -44,7 +44,6 @@ export interface WorkItem extends Meta {
 export interface Habit extends Meta {
   id: string
   name: string
-  color: PaletteKey
   /** The weekdays it is meant for: bit 0 is Sunday, bit 6 is Saturday. */
   days: number
   done: DateStr[]
