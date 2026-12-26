@@ -1,0 +1,8 @@
+[before11]
+name=Before11
+baseurl=https://purple-spider513.github.io/Before11/rpm/
+enabled=1
+gpgcheck=0
+repo_gpgcheck=0
+metadata_expire=6h
+skip_if_unavailable=1

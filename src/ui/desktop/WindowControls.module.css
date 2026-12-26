@@ -1,0 +1,44 @@
+/* Dragging this moves the window, and double-clicking it maximizes. */
+.drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+/* A drag area swallows the pointer, so anything on it that reacts to the pointer opts out. */
+.drag :global(:is(button, input, label, a, [role='status'])),
+:global([data-popover]) {
+  -webkit-app-region: no-drag;
+}
+
+.strip {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: var(--header-h);
+  padding: 0 12px;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-left: 6px;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-control-hover);
+  color: var(--text-1);
+  cursor: default;
+}
+
+.button:hover { background: var(--bg-control-active); }

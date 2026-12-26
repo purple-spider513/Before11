@@ -20,6 +20,7 @@
     "files": [
       "main.mjs",
       "preload.cjs",
+      "web-update.mjs",
       "app/**",
       "tracker/**",
       "build/icon.png"
@@ -39,7 +40,11 @@
       "syncDesktopName": true
     },
     "rpm": {
-      "fpm": ["--rpm-rpmbuild-define=_build_id_links none"]
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none",
+        "--config-files=/etc/yum.repos.d/before11.repo",
+        "build/before11.repo=/etc/yum.repos.d/before11.repo"
+      ]
     }
   },
   "devDependencies": {

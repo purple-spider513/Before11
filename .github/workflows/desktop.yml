@@ -1,9 +1,14 @@
 name: Desktop app
 
 on:
+  # The app gets website changes from the live site, so only changes to the app itself are released.
   push:
     branches: [main]
-    paths: &app-paths
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
       - 'desktop/**'
       - 'src/**'
       - 'public/**'
@@ -11,8 +16,6 @@ on:
       - 'vite.config.ts'
       - 'package-lock.json'
       - '.github/workflows/desktop.yml'
-  pull_request:
-    paths: *app-paths
   workflow_dispatch:
 
 permissions:
@@ -42,3 +45,21 @@ jobs:
             desktop/release/*.rpm
             desktop/release/*.AppImage
           if-no-files-found: error
+
+  # Releases the package, then redeploys the site so Fedora finds it there.
+  publish:
+    needs: linux
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: before11-linux
+      - run: gh release create "desktop-0.1.${{ github.run_number }}" *.rpm *.AppImage --target "${{ github.sha }}" --title "Desktop app 0.1.${{ github.run_number }}" --notes "Linux desktop app." --latest
+      - run: gh workflow run deploy.yml --ref main
