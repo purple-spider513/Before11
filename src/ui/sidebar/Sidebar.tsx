@@ -1,15 +1,19 @@
 import { AnimatePresence, motion, type Variants } from 'motion/react'
+import { useState } from 'react'
 import { setPanel } from '../../store/actions.ts'
-import { useStore } from '../../store/store.ts'
+import { useStore, type State } from '../../store/store.ts'
 import { glide, leave, slide } from '../motion.ts'
 import { Segmented } from '../parts/Segmented.tsx'
 import { CoursesPanel } from './CoursesPanel.tsx'
+import { HabitsPanel } from './HabitsPanel.tsx'
 import { TaskPanel } from './TaskPanel.tsx'
+import { hasHabits } from './hasHabits.ts'
 import styles from './Sidebar.module.css'
 
 const TABS = [
   { id: 'tasks', label: 'To do' },
   { id: 'courses', label: 'Courses' },
+  ...(hasHabits() ? [{ id: 'habits', label: 'Habits' } as const] : []),
 ] as const
 
 const WIDTH = 312
@@ -28,11 +32,11 @@ const variants: Variants = {
 export function Sidebar() {
   const collapsed = useStore((s) => s.listCollapsed)
   const panel = useStore((s) => s.panel)
-  const dir = panel === 'courses' ? 1 : -1
+  const dir = useTabDirection(panel)
   return (
     <motion.aside
       className={styles.side}
-      aria-label="To do and courses"
+      aria-label={TABS.map((tab) => tab.label).join(', ')}
       initial={false}
       animate={{ width: collapsed ? 0 : WIDTH }}
       transition={slide}
@@ -53,11 +57,21 @@ export function Sidebar() {
               animate="rest"
               exit="leave"
             >
-              {panel === 'courses' ? <CoursesPanel /> : <TaskPanel />}
+              {panel === 'courses' ? <CoursesPanel /> : panel === 'habits' ? <HabitsPanel /> : <TaskPanel />}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
     </motion.aside>
   )
+}
+
+/** 1 when the last switch went to a tab further right, or -1 when it went left. */
+function useTabDirection(panel: State['panel']): number {
+  const at = TABS.findIndex((tab) => tab.id === panel)
+  const [last, setLast] = useState({ at, dir: 1 })
+  if (last.at === at) return last.dir
+  const dir = at > last.at ? 1 : -1
+  setLast({ at, dir })
+  return dir
 }

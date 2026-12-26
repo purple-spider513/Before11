@@ -2,8 +2,9 @@
  * Dev-only demo data, opened with `?demo` on the dev server. Nothing here reaches Supabase,
  * and production builds never include it.
  */
+import { EVERY_DAY } from '../model/habits.ts'
 import { addDays, todayStr } from '../model/dates.ts'
-import type { Course, Session, WorkItem } from '../model/types.ts'
+import type { Course, Habit, Session, WorkItem } from '../model/types.ts'
 import { deviceTz } from '../store/device.ts'
 import { useStore } from '../store/store.ts'
 
@@ -81,11 +82,28 @@ export function seedDemo(): void {
     session('s5', 0, 18 * 60, 18 * 60 + 30, { title: 'Dinner', color: 'slate' }),
     session('s6', 2, 16 * 60 + 30, 18 * 60, { title: 'Robotics', color: 'orange' }),
   ]
+  const habit = (id: string, name: string, color: Habit['color'], days: number, missed: number[], since: number): Habit => ({
+    id,
+    name,
+    color,
+    days,
+    done: Array.from({ length: since }, (_, i) => since - i)
+      .filter((ago) => !missed.includes(ago))
+      .map((ago) => addDays(today, -ago)),
+    ...meta,
+    createdAt: Date.now() - since * 86_400_000 + Number(id.slice(1)),
+  })
+  const habits = [
+    habit('h1', 'Olympiad problem', 'violet', EVERY_DAY, [13, 14, 21, 30, 31, 32, 40], 46),
+    habit('h2', 'In bed by 11', 'teal', EVERY_DAY, [1, 4, 5, 9, 12, 18, 19, 25], 32),
+    habit('h3', 'Read 20 pages', 'orange', EVERY_DAY, [3, 10, 11], 20),
+  ]
   const byId = <T extends { id: string }>(rows: T[]) => Object.fromEntries(rows.map((row) => [row.id, row]))
   useStore.setState({
     courses: byId(courses),
     workItems: byId(workItems),
     sessions: byId(sessions),
+    habits: byId(habits),
     profile: { tz: deviceTz(), createdAt: Date.now() },
     loaded: { courses: true, workItems: true, sessions: true },
     user: DEMO_USER,

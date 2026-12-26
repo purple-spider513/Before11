@@ -10,12 +10,14 @@ import {
   goToday,
   openAdd,
   openBlock,
+  setPanel,
   setView,
   stepRange,
   toggleList,
   undo,
 } from '../store/actions.ts'
 import { useStore } from '../store/store.ts'
+import { hasHabits } from './sidebar/hasHabits.ts'
 import { closeBlockPopover } from './calendar/BlockPopover.tsx'
 import { cancelGesture } from './drag/controller.ts'
 
@@ -39,6 +41,9 @@ function escape(): void {
 const SHORTCUTS: Record<string, () => void> = {
   n: openAdd,
   l: toggleList,
+  h: () => {
+    if (hasHabits()) setPanel('habits')
+  },
   t: () => {
     goToday()
     window.dispatchEvent(new Event('b11:now'))

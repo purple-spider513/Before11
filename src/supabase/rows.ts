@@ -2,6 +2,7 @@ import {
   WORK_KINDS,
   type BlockColor,
   type Course,
+  type Habit,
   type Importance,
   type PaletteKey,
   type Profile,
@@ -11,7 +12,7 @@ import {
 } from '../model/types.ts'
 import type { TimeEntry } from '../model/timeLog.ts'
 
-export type Table = 'courses' | 'work_items' | 'sessions' | 'time_entries' | 'profiles'
+export type Table = 'courses' | 'work_items' | 'sessions' | 'time_entries' | 'habits' | 'profiles'
 
 export function courseToDb(course: Course, userId: string): Record<string, unknown> {
   return {
@@ -108,6 +109,33 @@ export function sessionFromDb(row: Record<string, unknown>): Session {
     color: row.color == null ? null : (String(row.color) as BlockColor),
     repeat: row.repeat === 'daily' || row.repeat === 'weekdays' ? row.repeat : 'none',
     tz: String(row.tz),
+    createdAt: Number(row.created_at),
+    updatedAt: Number(row.updated_at),
+    updatedBy: String(row.updated_by),
+  }
+}
+
+export function habitToDb(habit: Habit, userId: string): Record<string, unknown> {
+  return {
+    id: habit.id,
+    user_id: userId,
+    name: habit.name,
+    color: habit.color,
+    days: habit.days,
+    done: habit.done,
+    created_at: habit.createdAt,
+    updated_at: habit.updatedAt,
+    updated_by: habit.updatedBy,
+  }
+}
+
+export function habitFromDb(row: Record<string, unknown>): Habit {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    color: String(row.color) as PaletteKey,
+    days: Number(row.days),
+    done: Array.isArray(row.done) ? row.done.map(String) : [],
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
     updatedBy: String(row.updated_by),

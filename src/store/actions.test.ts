@@ -3,16 +3,20 @@ import { groupUnfinished } from '../model/list.ts'
 import type { Course } from '../model/types.ts'
 import {
   addCourse,
+  addHabit,
   completeWorkItem,
   createLinked,
   createPlain,
   deleteCourse,
+  deleteHabit,
   discardNew,
   parseEstimate,
   saveEdit,
   submitAdd,
+  toggleHabit,
   undo,
   updateCourse,
+  updateHabit,
 } from './actions.ts'
 import { useStore } from './store.ts'
 
@@ -308,5 +312,45 @@ describe('courses and estimates', () => {
     expect(parseEstimate('7')).toBe(5)
     expect(parseEstimate('3')).toBe(5)
     expect(parseEstimate('2000')).toBe(1440)
+  })
+})
+
+describe('habits', () => {
+  const only = () => Object.values(useStore.getState().habits)[0]
+
+  beforeEach(() => useStore.setState({ habits: {} }))
+
+  it('adds one for every day, and ignores a blank name', () => {
+    expect(addHabit('  ')).toBe(false)
+    expect(addHabit(' Read ')).toBe(true)
+    expect(only()).toMatchObject({ name: 'Read', days: 127, done: [] })
+  })
+
+  it('checks days off in date order, takes a check back, and undoes', () => {
+    addHabit('Read')
+    toggleHabit(only().id, today)
+    toggleHabit(only().id, '2026-10-13')
+    expect(only().done).toEqual(['2026-10-13', today])
+    toggleHabit(only().id, today)
+    expect(only().done).toEqual(['2026-10-13'])
+    undo()
+    expect(only().done).toEqual(['2026-10-13', today])
+  })
+
+  it('keeps at least one day and a name', () => {
+    addHabit('Read')
+    expect(updateHabit(only().id, { days: 0 })).toBe(false)
+    expect(updateHabit(only().id, { name: ' ' })).toBe(false)
+    expect(updateHabit(only().id, { days: 1, name: 'Run' })).toBe(true)
+    expect(only()).toMatchObject({ days: 1, name: 'Run' })
+  })
+
+  it('brings a deleted habit back with its history', () => {
+    addHabit('Read')
+    toggleHabit(only().id, today)
+    deleteHabit(only().id)
+    expect(only()).toBeUndefined()
+    undo()
+    expect(only()).toMatchObject({ name: 'Read', done: [today] })
   })
 })

@@ -6,14 +6,16 @@ import {
   type BlockColor,
   type Course,
   type DateStr,
+  type Habit,
   type Importance,
   type Session,
   type View,
   type WorkItem,
   type WorkKind,
 } from '../model/types.ts'
+import { EVERY_DAY } from '../model/habits.ts'
 import { withCourse } from '../model/list.ts'
-import { courseToDb, sessionToDb, workItemToDb } from '../supabase/rows.ts'
+import { courseToDb, habitToDb, sessionToDb, workItemToDb } from '../supabase/rows.ts'
 import { enqueueWrite, scheduleWrite } from '../supabase/write.ts'
 import { holdWrites, type Change, type UpsertChange } from '../supabase/outbox.ts'
 import { deviceId, deviceTz, saveLastCourseId, saveListCollapsed, saveLogOpen, saveLogRemind, saveView } from './device.ts'
@@ -216,6 +218,59 @@ export function deleteCourse(id: string): boolean {
   )
   showToast(text)
   return true
+}
+
+function commitHabit(label: string, id: string, next: Habit | null): void {
+  const userId = uid()
+  const state = useStore.getState()
+  if (!userId) return
+  const before = state.habits[id] ?? null
+  const habits = { ...state.habits }
+  if (next) habits[id] = next
+  else delete habits[id]
+  commit(
+    next
+      ? { upserts: [{ table: 'habits', id, model: next, row: habitToDb(next, userId) }] }
+      : { deletes: [{ table: 'habits', ids: [id] }] },
+    { habits },
+    { label, ops: [{ col: 'habits', id, before, after: next }] },
+  )
+}
+
+export function addHabit(raw: string): boolean {
+  const name = trimName(raw)
+  if (!name) return false
+  const color = nextCourseColor(Object.values(useStore.getState().habits))
+  const id = crypto.randomUUID()
+  commitHabit(`Add ${name}`, id, { id, name, color, days: EVERY_DAY, done: [], ...meta() })
+  return true
+}
+
+/** Renames or recolors a habit, or changes its weekdays. Returns false for a blank name or no days at all. */
+export function updateHabit(id: string, patch: Partial<Pick<Habit, 'name' | 'color' | 'days'>>): boolean {
+  const habit = useStore.getState().habits[id]
+  if (!habit) return false
+  const next: Habit = { ...habit, ...patch, name: trimName(patch.name ?? habit.name), ...meta(habit) }
+  if (!next.name || !next.days) return false
+  if (next.name === habit.name && next.color === habit.color && next.days === habit.days) return true
+  commitHabit(`Edit ${next.name}`, id, next)
+  return true
+}
+
+/** Checks a habit off for one day, or takes the check back. */
+export function toggleHabit(id: string, date: DateStr): void {
+  const habit = useStore.getState().habits[id]
+  if (!habit) return
+  const done = habit.done.includes(date) ? habit.done.filter((day) => day !== date) : [...habit.done, date].sort()
+  commitHabit(`Check ${habit.name}`, id, { ...habit, done, ...meta(habit) })
+}
+
+export function deleteHabit(id: string): void {
+  const habit = useStore.getState().habits[id]
+  if (!habit) return
+  const text = `Deleted ${habit.name}`
+  commitHabit(text, id, null)
+  showToast(text)
 }
 
 function dueDate(date: DateStr | null): DateStr | null {
